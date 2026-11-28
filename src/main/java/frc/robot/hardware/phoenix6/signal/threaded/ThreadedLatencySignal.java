@@ -21,9 +21,13 @@ public class ThreadedLatencySignal extends ThreadedAngleSignal {
 	}
 
 	@Override
-	void recordSample(double timestampSeconds) {
-		double compensatedValue = BaseStatusSignal.getLatencyCompensatedValueAsDouble(signal, slopeSignal);
-		insertSample(compensatedValue, timestampSeconds);
+	public double captureValue() {
+		return BaseStatusSignal.getLatencyCompensatedValueAsDouble(signal, slopeSignal);
+	}
+
+	@Override
+	public double captureTimestampSeconds(double batchTimestampSeconds) {
+		return batchTimestampSeconds;
 	}
 
 }

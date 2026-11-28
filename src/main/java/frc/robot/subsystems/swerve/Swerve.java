@@ -32,7 +32,6 @@ import frc.utils.battery.BatteryUtil;
 import org.littletonrobotics.junction.Logger;
 import org.littletonrobotics.junction.networktables.LoggedNetworkNumber;
 
-import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -46,6 +45,7 @@ public class Swerve extends GBSubsystem {
 	private final IMUSignals imuSignals;
 
 	private final SwerveDriveKinematics kinematics;
+	private final OdometrySampleAligner odometrySampleAligner;
 	private final HeadingStabilizer headingStabilizer;
 	private final SwerveCommandsBuilder commandsBuilder;
 	private final SwerveStateHandler stateHandler;
@@ -67,6 +67,7 @@ public class Swerve extends GBSubsystem {
 		this.imuSignals = imuSignals;
 
 		this.kinematics = new SwerveDriveKinematics(modules.getModulePositionsFromCenterMeters());
+		this.odometrySampleAligner = new OdometrySampleAligner();
 		this.headingSupplier = () -> getIMUAbsoluteYaw().getValue();
 		this.headingStabilizer = new HeadingStabilizer(this.constants);
 		this.stateHandler = new SwerveStateHandler(this);
@@ -168,6 +169,7 @@ public class Swerve extends GBSubsystem {
 	public void update() {
 		updateIMU();
 		modules.updateInputs();
+		odometrySampleAligner.update(modules, imuSignals, imu instanceof EmptyIMU);
 
 		currentState.log(constants.stateLogPath());
 
@@ -183,23 +185,11 @@ public class Swerve extends GBSubsystem {
 	}
 
 	public int getNumberOfOdometrySamples() {
-		return Math.min(imuSignals.yawSignal().asArray().length, modules.getNumberOfOdometrySamples());
+		return odometrySampleAligner.getCurrentCycleOdometryData().length;
 	}
 
 	public OdometryData[] getAllOdometryData() {
-		OdometryData[] odometryData = new OdometryData[getNumberOfOdometrySamples()];
-
-		for (int i = 0; i < odometryData.length; i++) {
-			odometryData[i] = new OdometryData(
-				imuSignals.yawSignal().getTimestamps()[i],
-				modules.getWheelPositions(i),
-				modules.getCurrentStates(),
-				imu instanceof EmptyIMU ? Optional.empty() : Optional.of(imuSignals.getAllOrientations()[i]),
-				imu instanceof EmptyIMU ? Optional.empty() : Optional.of(imuSignals.getAllAccelerationsG()[i].toTranslation2d())
-			);
-		}
-
-		return odometryData;
+		return odometrySampleAligner.getCurrentCycleOdometryData();
 	}
 
 	public double getDriveRadiusMeters() {

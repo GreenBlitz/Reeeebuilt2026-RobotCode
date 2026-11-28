@@ -10,10 +10,11 @@ import org.littletonrobotics.junction.LogTable;
 
 import java.util.Arrays;
 
-public class ThreadedDoubleSignal extends DoubleSignal implements SignalGetter {
+public class ThreadedDoubleSignal extends DoubleSignal implements SignalGetter, ThreadedSignalSampler {
 
 	private static final String SAMPLES_LOG_SUFFIX = "Samples";
 	private static final String TIMESTAMPS_LOG_SUFFIX = "Timestamps";
+	private static final double MAX_LATENCY_COMPENSATION_SECONDS = 0.300;
 
 	private final StatusSignal<?> signal;
 	private final SignalSampleQueue sampleQueue;
@@ -37,10 +38,15 @@ public class ThreadedDoubleSignal extends DoubleSignal implements SignalGetter {
 		this.timestampsSeconds = new double[] {initialValue.getTimestamp()};
 	}
 
-	void recordSample(double timestampSeconds) {
-		double value = signal.getValueAsDouble();
-		double latencyCompensatedTimestampSeconds = timestampSeconds - signal.getTimestamp().getLatency();
-		sampleQueue.insert(value, latencyCompensatedTimestampSeconds);
+	@Override
+	public double captureValue() {
+		return signal.getValueAsDouble();
+	}
+
+	@Override
+	public double captureTimestampSeconds(double batchTimestampSeconds) {
+		double clampedLatencySeconds = Math.min(MAX_LATENCY_COMPENSATION_SECONDS, Math.max(0.0, signal.getTimestamp().getLatency()));
+		return batchTimestampSeconds - clampedLatencySeconds;
 	}
 
 	@Override

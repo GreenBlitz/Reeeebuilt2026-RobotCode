@@ -11,16 +11,19 @@ public class Phoenix6ThreadSignalBuilder {
 
 	private static final int UPDATE_FREQUENCY_RETRIES = 5;
 
-	private static void setFrequencyWithRetry(StatusSignal<?> signal, double frequencyHertz) {
-		if (!Robot.ROBOT_TYPE.isReplay()) {
-			Phoenix6Util.checkStatusCodeWithRetry(() -> signal.setUpdateFrequency(frequencyHertz), UPDATE_FREQUENCY_RETRIES);
+	private record ClonedSignal(StatusSignal<?> signal, boolean frequencyConfigured) {}
+
+	private static boolean setFrequencyWithRetry(StatusSignal<?> signal, double frequencyHertz) {
+		if (Robot.ROBOT_TYPE.isReplay()) {
+			return true;
 		}
+		return Phoenix6Util.checkStatusCodeWithRetry(() -> signal.setUpdateFrequency(frequencyHertz), UPDATE_FREQUENCY_RETRIES).isOK();
 	}
 
-	private static StatusSignal<?> cloneWithFrequency(StatusSignal<?> signal, double frequencyHertz) {
+	private static ClonedSignal cloneWithFrequency(StatusSignal<?> signal, double frequencyHertz) {
 		StatusSignal<?> signalClone = signal.clone();
-		setFrequencyWithRetry(signalClone, frequencyHertz);
-		return signalClone;
+		boolean configured = setFrequencyWithRetry(signalClone, frequencyHertz);
+		return new ClonedSignal(signalClone, configured);
 	}
 
 	private static void refreshIfActive(BaseStatusSignal... signals) {
@@ -30,23 +33,19 @@ public class Phoenix6ThreadSignalBuilder {
 	}
 
 	public static ThreadedDoubleSignal build(StatusSignal<?> signal, double frequencyHertz, BusChain busChain) {
-		StatusSignal<?> signalClone = cloneWithFrequency(signal, frequencyHertz);
-		refreshIfActive(signalClone);
-		Phoenix6SignalThread thread = Phoenix6SignalThread.getOrCreate(busChain);
-		SignalSampleQueue queue = thread.createQueue();
-		ThreadedDoubleSignal threadedSignal = new ThreadedDoubleSignal(signalClone.getName(), signalClone, queue);
-		thread.registerSignal(queue, threadedSignal::recordSample, frequencyHertz, signalClone);
-		return threadedSignal;
+		return buildDouble(signal, frequencyHertz, busChain, SignalRequirement.ESSENTIAL);
+	}
+
+	public static ThreadedDoubleSignal buildAuxiliary(StatusSignal<?> signal, double frequencyHertz, BusChain busChain) {
+		return buildDouble(signal, frequencyHertz, busChain, SignalRequirement.AUXILIARY);
 	}
 
 	public static ThreadedAngleSignal build(StatusSignal<?> signal, double frequencyHertz, AngleUnit angleUnit, BusChain busChain) {
-		StatusSignal<?> signalClone = cloneWithFrequency(signal, frequencyHertz);
-		refreshIfActive(signalClone);
-		Phoenix6SignalThread thread = Phoenix6SignalThread.getOrCreate(busChain);
-		SignalSampleQueue queue = thread.createQueue();
-		ThreadedAngleSignal threadedSignal = new ThreadedAngleSignal(signalClone.getName(), signalClone, angleUnit, queue);
-		thread.registerSignal(queue, threadedSignal::recordSample, frequencyHertz, signalClone);
-		return threadedSignal;
+		return buildAngle(signal, frequencyHertz, angleUnit, busChain, SignalRequirement.ESSENTIAL);
+	}
+
+	public static ThreadedAngleSignal buildAuxiliary(StatusSignal<?> signal, double frequencyHertz, AngleUnit angleUnit, BusChain busChain) {
+		return buildAngle(signal, frequencyHertz, angleUnit, busChain, SignalRequirement.AUXILIARY);
 	}
 
 	public static ThreadedLatencySignal build(
@@ -56,15 +55,17 @@ public class Phoenix6ThreadSignalBuilder {
 		AngleUnit angleUnit,
 		BusChain busChain
 	) {
-		StatusSignal<?> signalClone = cloneWithFrequency(signal, frequencyHertz);
-		StatusSignal<?> slopeSignal = signalSlope.getSignal();
-		setFrequencyWithRetry(slopeSignal, frequencyHertz);
-		refreshIfActive(signalClone, slopeSignal);
-		Phoenix6SignalThread thread = Phoenix6SignalThread.getOrCreate(busChain);
-		SignalSampleQueue queue = thread.createQueue();
-		ThreadedLatencySignal threadedSignal = new ThreadedLatencySignal(signalClone.getName(), signalClone, slopeSignal, angleUnit, queue);
-		thread.registerSignal(queue, threadedSignal::recordSample, frequencyHertz, signalClone, slopeSignal);
-		return threadedSignal;
+		return buildLatency(signal, signalSlope, frequencyHertz, angleUnit, busChain, SignalRequirement.ESSENTIAL);
+	}
+
+	public static ThreadedLatencySignal buildAuxiliary(
+		StatusSignal<?> signal,
+		ThreadedAngleSignal signalSlope,
+		double frequencyHertz,
+		AngleUnit angleUnit,
+		BusChain busChain
+	) {
+		return buildLatency(signal, signalSlope, frequencyHertz, angleUnit, busChain, SignalRequirement.AUXILIARY);
 	}
 
 	public static ThreadedLatencySignal build(
@@ -74,13 +75,112 @@ public class Phoenix6ThreadSignalBuilder {
 		AngleUnit angleUnit,
 		BusChain busChain
 	) {
-		StatusSignal<?> signalClone = cloneWithFrequency(signal, frequencyHertz);
-		StatusSignal<?> slopeClone = cloneWithFrequency(signalSlope, frequencyHertz);
-		refreshIfActive(signalClone, slopeClone);
+		return buildLatencyWithClonedSlope(signal, signalSlope, frequencyHertz, angleUnit, busChain, SignalRequirement.ESSENTIAL);
+	}
+
+	public static ThreadedLatencySignal buildAuxiliary(
+		StatusSignal<?> signal,
+		StatusSignal<?> signalSlope,
+		double frequencyHertz,
+		AngleUnit angleUnit,
+		BusChain busChain
+	) {
+		return buildLatencyWithClonedSlope(signal, signalSlope, frequencyHertz, angleUnit, busChain, SignalRequirement.AUXILIARY);
+	}
+
+	private static ThreadedDoubleSignal buildDouble(
+		StatusSignal<?> signal,
+		double frequencyHertz,
+		BusChain busChain,
+		SignalRequirement requirement
+	) {
+		ClonedSignal cloned = cloneWithFrequency(signal, frequencyHertz);
+		refreshIfActive(cloned.signal());
 		Phoenix6SignalThread thread = Phoenix6SignalThread.getOrCreate(busChain);
 		SignalSampleQueue queue = thread.createQueue();
-		ThreadedLatencySignal threadedSignal = new ThreadedLatencySignal(signalClone.getName(), signalClone, slopeClone, angleUnit, queue);
-		thread.registerSignal(queue, threadedSignal::recordSample, frequencyHertz, signalClone, slopeClone);
+		ThreadedDoubleSignal threadedSignal = new ThreadedDoubleSignal(cloned.signal().getName(), cloned.signal(), queue);
+		thread.registerSignal(queue, threadedSignal, requirement, frequencyHertz, cloned.frequencyConfigured(), cloned.signal());
+		return threadedSignal;
+	}
+
+	private static ThreadedAngleSignal buildAngle(
+		StatusSignal<?> signal,
+		double frequencyHertz,
+		AngleUnit angleUnit,
+		BusChain busChain,
+		SignalRequirement requirement
+	) {
+		ClonedSignal cloned = cloneWithFrequency(signal, frequencyHertz);
+		refreshIfActive(cloned.signal());
+		Phoenix6SignalThread thread = Phoenix6SignalThread.getOrCreate(busChain);
+		SignalSampleQueue queue = thread.createQueue();
+		ThreadedAngleSignal threadedSignal = new ThreadedAngleSignal(cloned.signal().getName(), cloned.signal(), angleUnit, queue);
+		thread.registerSignal(queue, threadedSignal, requirement, frequencyHertz, cloned.frequencyConfigured(), cloned.signal());
+		return threadedSignal;
+	}
+
+	private static ThreadedLatencySignal buildLatency(
+		StatusSignal<?> signal,
+		ThreadedAngleSignal signalSlope,
+		double frequencyHertz,
+		AngleUnit angleUnit,
+		BusChain busChain,
+		SignalRequirement requirement
+	) {
+		ClonedSignal cloned = cloneWithFrequency(signal, frequencyHertz);
+		StatusSignal<?> slopeSignal = signalSlope.getSignal();
+		boolean slopeConfigured = setFrequencyWithRetry(slopeSignal, frequencyHertz);
+		refreshIfActive(cloned.signal(), slopeSignal);
+		Phoenix6SignalThread thread = Phoenix6SignalThread.getOrCreate(busChain);
+		SignalSampleQueue queue = thread.createQueue();
+		ThreadedLatencySignal threadedSignal = new ThreadedLatencySignal(
+			cloned.signal().getName(),
+			cloned.signal(),
+			slopeSignal,
+			angleUnit,
+			queue
+		);
+		thread.registerSignal(
+			queue,
+			threadedSignal,
+			requirement,
+			frequencyHertz,
+			cloned.frequencyConfigured() && slopeConfigured,
+			cloned.signal(),
+			slopeSignal
+		);
+		return threadedSignal;
+	}
+
+	private static ThreadedLatencySignal buildLatencyWithClonedSlope(
+		StatusSignal<?> signal,
+		StatusSignal<?> signalSlope,
+		double frequencyHertz,
+		AngleUnit angleUnit,
+		BusChain busChain,
+		SignalRequirement requirement
+	) {
+		ClonedSignal cloned = cloneWithFrequency(signal, frequencyHertz);
+		ClonedSignal clonedSlope = cloneWithFrequency(signalSlope, frequencyHertz);
+		refreshIfActive(cloned.signal(), clonedSlope.signal());
+		Phoenix6SignalThread thread = Phoenix6SignalThread.getOrCreate(busChain);
+		SignalSampleQueue queue = thread.createQueue();
+		ThreadedLatencySignal threadedSignal = new ThreadedLatencySignal(
+			cloned.signal().getName(),
+			cloned.signal(),
+			clonedSlope.signal(),
+			angleUnit,
+			queue
+		);
+		thread.registerSignal(
+			queue,
+			threadedSignal,
+			requirement,
+			frequencyHertz,
+			cloned.frequencyConfigured() && clonedSlope.frequencyConfigured(),
+			cloned.signal(),
+			clonedSlope.signal()
+		);
 		return threadedSignal;
 	}
 

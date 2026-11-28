@@ -14,6 +14,7 @@ class SignalSampleQueue {
 	private int oldestIndex;
 	private int bufferedCount;
 	private long droppedSamples;
+	private double lastInsertedTimestampSeconds;
 
 	private double[] cycleValues;
 	private double[] cycleTimestampsSeconds;
@@ -25,20 +26,25 @@ class SignalSampleQueue {
 		this.oldestIndex = 0;
 		this.bufferedCount = 0;
 		this.droppedSamples = 0;
+		this.lastInsertedTimestampSeconds = Double.NEGATIVE_INFINITY;
 		this.cycleValues = EMPTY_DOUBLES;
 		this.cycleTimestampsSeconds = EMPTY_DOUBLES;
 	}
 
-	void insert(double value, double timestampSeconds) {
+	boolean insert(double value, double timestampSeconds) {
+		double monotonicTimestampSeconds = Math.max(timestampSeconds, lastInsertedTimestampSeconds);
+		lastInsertedTimestampSeconds = monotonicTimestampSeconds;
+
 		int writeIndex = (oldestIndex + bufferedCount) % bufferedValues.length;
 		bufferedValues[writeIndex] = value;
-		bufferedTimestampsSeconds[writeIndex] = timestampSeconds;
+		bufferedTimestampsSeconds[writeIndex] = monotonicTimestampSeconds;
 		if (bufferedCount < bufferedValues.length) {
 			bufferedCount++;
-		} else {
-			oldestIndex = (oldestIndex + 1) % bufferedValues.length;
-			droppedSamples++;
+			return false;
 		}
+		oldestIndex = (oldestIndex + 1) % bufferedValues.length;
+		droppedSamples++;
+		return true;
 	}
 
 	void drainBufferedSamples() {

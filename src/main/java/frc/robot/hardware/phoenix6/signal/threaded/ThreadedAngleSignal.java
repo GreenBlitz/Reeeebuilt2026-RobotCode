@@ -12,10 +12,11 @@ import org.littletonrobotics.junction.LogTable;
 
 import java.util.Arrays;
 
-public class ThreadedAngleSignal extends AngleSignal implements SignalGetter {
+public class ThreadedAngleSignal extends AngleSignal implements SignalGetter, ThreadedSignalSampler {
 
 	private static final String SAMPLES_LOG_SUFFIX = "Samples";
 	private static final String TIMESTAMPS_LOG_SUFFIX = "Timestamps";
+	private static final double MAX_LATENCY_COMPENSATION_SECONDS = 0.300;
 
 	protected final StatusSignal<?> signal;
 	private final SignalSampleQueue sampleQueue;
@@ -45,14 +46,15 @@ public class ThreadedAngleSignal extends AngleSignal implements SignalGetter {
 		this.timestampsSeconds = new double[] {timestampSeconds};
 	}
 
-	protected void insertSample(double rawValue, double timestampSeconds) {
-		sampleQueue.insert(rawValue, timestampSeconds);
+	@Override
+	public double captureValue() {
+		return signal.getValueAsDouble();
 	}
 
-	void recordSample(double timestampSeconds) {
-		double rawValue = signal.getValueAsDouble();
-		double latencyCompensatedTimestampSeconds = timestampSeconds - signal.getTimestamp().getLatency();
-		insertSample(rawValue, latencyCompensatedTimestampSeconds);
+	@Override
+	public double captureTimestampSeconds(double batchTimestampSeconds) {
+		double clampedLatencySeconds = Math.min(MAX_LATENCY_COMPENSATION_SECONDS, Math.max(0.0, signal.getTimestamp().getLatency()));
+		return batchTimestampSeconds - clampedLatencySeconds;
 	}
 
 	@Override

@@ -4,6 +4,7 @@ import edu.wpi.first.math.geometry.Rotation3d;
 import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.kinematics.SwerveModulePosition;
 import edu.wpi.first.math.kinematics.SwerveModuleState;
+import frc.utils.TimedValue;
 
 import java.util.Optional;
 
@@ -13,7 +14,7 @@ public class OdometryData {
 	private SwerveModulePosition[] wheelPositions = new SwerveModulePosition[4];
 	private SwerveModuleState[] wheelStates = new SwerveModuleState[4];
 	private Optional<Rotation3d> imuOrientation = Optional.empty();
-	private Optional<Translation2d> imuXYAccelerationG = Optional.empty();
+	private Optional<TimedValue<Translation2d>> timedIMUXYAccelerationG = Optional.empty();
 
 	public OdometryData() {}
 
@@ -28,7 +29,23 @@ public class OdometryData {
 		this.wheelPositions = wheelPositions;
 		this.wheelStates = wheelStates;
 		this.imuOrientation = imuOrientation;
-		this.imuXYAccelerationG = imuXYAccelerationG;
+		this.timedIMUXYAccelerationG = imuXYAccelerationG.map(acceleration -> new TimedValue<>(acceleration, timestampSeconds));
+	}
+
+	public static OdometryData withTimedAcceleration(
+		double timestampSeconds,
+		SwerveModulePosition[] wheelPositions,
+		SwerveModuleState[] wheelStates,
+		Optional<Rotation3d> imuOrientation,
+		Optional<TimedValue<Translation2d>> timedIMUXYAccelerationG
+	) {
+		OdometryData data = new OdometryData();
+		data.timestampSeconds = timestampSeconds;
+		data.wheelPositions = wheelPositions;
+		data.wheelStates = wheelStates;
+		data.imuOrientation = imuOrientation;
+		data.timedIMUXYAccelerationG = timedIMUXYAccelerationG;
+		return data;
 	}
 
 	public double getTimestampSeconds() {
@@ -48,7 +65,11 @@ public class OdometryData {
 	}
 
 	public Optional<Translation2d> getIMUXYAccelerationG() {
-		return imuXYAccelerationG;
+		return timedIMUXYAccelerationG.map(TimedValue::getValue);
+	}
+
+	public Optional<TimedValue<Translation2d>> getTimedIMUXYAccelerationG() {
+		return timedIMUXYAccelerationG;
 	}
 
 	public void setTimestamp(double timestampSeconds) {
@@ -72,11 +93,15 @@ public class OdometryData {
 	}
 
 	public void setIMUXYAcceleration(Optional<Translation2d> imuXYAccelerationG) {
-		this.imuXYAccelerationG = imuXYAccelerationG;
+		this.timedIMUXYAccelerationG = imuXYAccelerationG.map(acceleration -> new TimedValue<>(acceleration, timestampSeconds));
 	}
 
 	public void setIMUXYAcceleration(Translation2d imuXYAccelerationG) {
 		setIMUXYAcceleration(Optional.of(imuXYAccelerationG));
+	}
+
+	public void setTimedIMUXYAcceleration(Optional<TimedValue<Translation2d>> timedIMUXYAccelerationG) {
+		this.timedIMUXYAccelerationG = timedIMUXYAccelerationG;
 	}
 
 }

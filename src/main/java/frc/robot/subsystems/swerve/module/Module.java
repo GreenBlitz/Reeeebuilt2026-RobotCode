@@ -103,12 +103,13 @@ public class Module {
 		driveInputs.uncoupledVelocityAnglesPerSecond = ModuleUtil
 			.uncoupleDriveAngle(driveSignals.velocity().getLatestValue(), steerSignals.velocity().getLatestValue(), constants.couplingRatio());
 
-		driveInputs.uncoupledPositions = new Rotation2d[driveSignals.position().asArray().length];
-		for (int i = 0; i < driveInputs.uncoupledPositions.length; i++) {
-			Rotation2d steerDelta = Rotation2d
-				.fromRotations(steerSignals.position().asArray()[i].getRotations() - startingSteerPosition.getRotations());
-			driveInputs.uncoupledPositions[i] = ModuleUtil
-				.uncoupleDriveAngle(driveSignals.position().asArray()[i], steerDelta, constants.couplingRatio());
+		Rotation2d[] drivePositions = driveSignals.position().asArray();
+		Rotation2d[] steerPositions = steerSignals.position().asArray();
+		int sampleCount = Math.min(drivePositions.length, steerPositions.length);
+		driveInputs.uncoupledPositions = new Rotation2d[sampleCount];
+		for (int i = 0; i < sampleCount; i++) {
+			Rotation2d steerDelta = Rotation2d.fromRotations(steerPositions[i].getRotations() - startingSteerPosition.getRotations());
+			driveInputs.uncoupledPositions[i] = ModuleUtil.uncoupleDriveAngle(drivePositions[i], steerDelta, constants.couplingRatio());
 		}
 	}
 
@@ -258,7 +259,14 @@ public class Module {
 	}
 
 	public int getNumberOfOdometrySamples() {
-		return Math.min(driveInputs.positionsMeters.length, steerSignals.position().asArray().length);
+		return Math.min(
+			Math.min(driveInputs.positionsMeters.length, steerSignals.position().asArray().length),
+			driveSignals.position().getTimestamps().length
+		);
+	}
+
+	public double[] getOdometryTimestampsSeconds() {
+		return driveSignals.position().getTimestamps();
 	}
 
 	public SwerveModuleState getTargetState() {
