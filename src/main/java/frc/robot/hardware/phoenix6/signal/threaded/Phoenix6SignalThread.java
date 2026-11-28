@@ -4,6 +4,7 @@ import com.ctre.phoenix6.BaseStatusSignal;
 import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.StatusCode;
 import com.ctre.phoenix6.Timestamp;
+import com.ctre.phoenix6.Utils;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.Threads;
 import frc.robot.Robot;
@@ -88,6 +89,11 @@ class Phoenix6SignalThread extends Thread {
 	private double[] lastAcceptedDeviceTimestampsSeconds;
 	private boolean[] stagedSignalFreshMask;
 	private double[] stagedValues;
+	private double[] stagedSourceTimesSeconds;
+	private boolean[] stagedLiveUpdates;
+	private double[] lastLiveSystemTimesSeconds;
+	private double lastFrameTimeSeconds = Double.NEGATIVE_INFINITY;
+	private double[] lastPhoenixSourceTimesSeconds;
 	private double[] stagedTimestampsSeconds;
 
 	private int validUpdatesSinceLastCycle;
@@ -472,8 +478,7 @@ class Phoenix6SignalThread extends Thread {
 		return batchStatus == null
 			|| batchStatus == StatusCode.InvalidNetwork
 			|| batchStatus == StatusCode.InvalidParamValue
-			|| batchStatus == StatusCode.MultiSignalNotSupported
-			|| batchStatus == StatusCode.GeneralError;
+			|| batchStatus == StatusCode.MultiSignalNotSupported;
 	}
 
 	boolean processAcquiredBatch(ActiveBatch currentBatch, StatusCode batchStatus) {
@@ -488,50 +493,71 @@ class Phoenix6SignalThread extends Thread {
 
 		evaluateSignalFreshness(signals);
 
-		double batchTimestampSeconds = TimeUtil.getRealTimeSeconds();
-		int committedRecorderCount = 0;
-		boolean anyAuxiliarySkipped = false;
+		double phoenixTimeSeconds = Utils.getCurrentTimeSeconds();
+		double frameTimeSeconds = TimeUtil.getRealTimeSeconds();
+		boolean frameReady = Double.isFinite(frameTimeSeconds) && frameTimeSeconds > lastFrameTimeSeconds;
+		boolean degraded = false;
 
-		for (int m = 0; m < recorders.length; m++) {
-			RegisteredSignal registered = recorders[m];
-			boolean recorderFresh = areRequiredSignalsFresh(registered.statusSignalIndices());
-			if (!recorderFresh) {
-				if (registered.requirement() == SignalRequirement.ESSENTIAL) {
-					recordRejectedBatch();
-					return false;
+		for (int i = 0; i < recorders.length; i++) {
+			RegisteredSignal recorder = recorders[i];
+			boolean fresh = stageReading(i, recorder, signals, phoenixTimeSeconds, frameTimeSeconds);
+			if (!fresh) {
+				if (recorder.requirement() == SignalRequirement.ESSENTIAL) {
+					frameReady = false;
+				} else {
+					degraded = true;
 				}
-				stagedSignalFreshMask[m] = false;
-				anyAuxiliarySkipped = true;
-				continue;
 			}
-
-			double capturedValue = registered.sampler().captureValue();
-			double capturedTimestampSeconds = registered.sampler().captureTimestampSeconds(batchTimestampSeconds);
-			if (!Double.isFinite(capturedValue) || !Double.isFinite(capturedTimestampSeconds)) {
-				if (registered.requirement() == SignalRequirement.ESSENTIAL) {
-					recordRejectedBatch();
-					return false;
-				}
-				stagedSignalFreshMask[m] = false;
-				anyAuxiliarySkipped = true;
-				continue;
-			}
-
-			stagedValues[m] = capturedValue;
-			stagedTimestampsSeconds[m] = capturedTimestampSeconds;
-			stagedSignalFreshMask[m] = true;
-			committedRecorderCount++;
 		}
 
-		if (committedRecorderCount == 0) {
-			recordRejectedBatch();
-			return false;
+		for (int i = 0; i < signals.length; i++) {
+			if (signalFreshMask[i]) {
+				lastLiveSystemTimesSeconds[i] = signals[i].getAllTimestamps().getSystemTimestamp().getTime();
+			}
 		}
+		if (frameReady) {
+			commitAcceptedSignalTimestamps(signals, recorders);
+			isTimesyncActive = !degraded && areCommittedSignalsTimesynced(signals);
+			lastFrameTimeSeconds = frameTimeSeconds;
+		}
+		publishSamples(recorders, frameReady, degraded);
+		return frameReady;
+	}
 
-		commitAcceptedSignalTimestamps(signals, recorders);
-		isTimesyncActive = areCommittedSignalsTimesynced(signals);
-		commitStagedSamplesToQueues(recorders, anyAuxiliarySkipped);
-		return true;
+	private boolean stageReading(
+		int i,
+		RegisteredSignal recorder,
+		BaseStatusSignal[] signals,
+		double phoenixTimeSeconds,
+		double frameTimeSeconds
+	) {
+		ThreadedSignalSampler sampler = recorder.sampler();
+		double value = sampler.captureValue(phoenixTimeSeconds);
+		Timestamp sourceTime = sampler.getSignal().getTimestamp();
+		double sourceTimeSeconds = stagedSourceTimesSeconds[i];
+		if (sourceTime.getTime() != lastPhoenixSourceTimesSeconds[i] || !Double.isFinite(sourceTimeSeconds)) {
+			sourceTimeSeconds = frameTimeSeconds + (sourceTime.getTime() - phoenixTimeSeconds);
+			lastPhoenixSourceTimesSeconds[i] = sourceTime.getTime();
+		}
+		double valueTimeSeconds = sampler.valueTimeSeconds(sourceTimeSeconds, frameTimeSeconds);
+		boolean fresh = areRequiredSignalsFresh(recorder.statusSignalIndices()) && Double.isFinite(value) && Double.isFinite(valueTimeSeconds);
+		stagedSignalFreshMask[i] = fresh;
+		stagedValues[i] = value;
+		stagedSourceTimesSeconds[i] = sourceTime.isValid() ? sourceTimeSeconds : Double.NaN;
+		stagedTimestampsSeconds[i] = valueTimeSeconds;
+		stagedLiveUpdates[i] = Double.isFinite(value)
+			&& Double.isFinite(valueTimeSeconds)
+			&& hasNewLiveInput(signals, recorder.statusSignalIndices());
+		return fresh;
+	}
+
+	private boolean hasNewLiveInput(BaseStatusSignal[] signals, int[] indices) {
+		for (int index : indices) {
+			if (signalFreshMask[index] && signals[index].getAllTimestamps().getSystemTimestamp().getTime() > lastLiveSystemTimesSeconds[index]) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private void evaluateSignalFreshness(BaseStatusSignal[] signals) {
@@ -546,11 +572,19 @@ class Phoenix6SignalThread extends Thread {
 			return false;
 		}
 		Timestamp systemTimestamp = signal.getAllTimestamps().getSystemTimestamp();
-		if (!systemTimestamp.isValid() || Double.compare(systemTimestamp.getTime(), lastAcceptedSystemTimestampsSeconds[index]) == 0) {
+		if (
+			!systemTimestamp.isValid()
+				|| !Double.isFinite(systemTimestamp.getTime())
+				|| systemTimestamp.getTime() <= lastAcceptedSystemTimestampsSeconds[index]
+				|| systemTimestamp.getTime() < lastLiveSystemTimesSeconds[index]
+		) {
 			return false;
 		}
 		Timestamp deviceTimestamp = signal.getAllTimestamps().getDeviceTimestamp();
-		if (deviceTimestamp.isValid() && Double.compare(deviceTimestamp.getTime(), lastAcceptedDeviceTimestampsSeconds[index]) == 0) {
+		if (
+			deviceTimestamp.isValid()
+				&& (!Double.isFinite(deviceTimestamp.getTime()) || deviceTimestamp.getTime() <= lastAcceptedDeviceTimestampsSeconds[index])
+		) {
 			return false;
 		}
 		double latencySeconds = signal.getTimestamp().getLatency();
@@ -582,9 +616,7 @@ class Phoenix6SignalThread extends Thread {
 			if (signalCommittedMask[i]) {
 				lastAcceptedSystemTimestampsSeconds[i] = signals[i].getAllTimestamps().getSystemTimestamp().getTime();
 				Timestamp deviceTimestamp = signals[i].getAllTimestamps().getDeviceTimestamp();
-				if (deviceTimestamp.isValid()) {
-					lastAcceptedDeviceTimestampsSeconds[i] = deviceTimestamp.getTime();
-				}
+				lastAcceptedDeviceTimestampsSeconds[i] = deviceTimestamp.isValid() ? deviceTimestamp.getTime() : Double.NEGATIVE_INFINITY;
 			}
 		}
 	}
@@ -602,21 +634,28 @@ class Phoenix6SignalThread extends Thread {
 		return anyCommitted;
 	}
 
-	private void commitStagedSamplesToQueues(RegisteredSignal[] recorders, boolean anyAuxiliarySkipped) {
+	private void publishSamples(RegisteredSignal[] recorders, boolean frameReady, boolean degraded) {
 		lock.lock();
 		try {
 			boolean anyQueueOverflowed = false;
 			for (int m = 0; m < recorders.length; m++) {
-				if (stagedSignalFreshMask[m]) {
-					if (recorders[m].queue().insert(stagedValues[m], stagedTimestampsSeconds[m])) {
-						anyQueueOverflowed = true;
-					}
+				SignalSampleQueue queue = recorders[m].queue();
+				if (stagedLiveUpdates[m] || frameReady) {
+					queue.updateLatest(stagedValues[m], stagedTimestampsSeconds[m]);
 				}
+				if (frameReady) {
+					anyQueueOverflowed |= queue
+						.insert(stagedValues[m], stagedTimestampsSeconds[m], stagedSourceTimesSeconds[m], stagedSignalFreshMask[m]);
+				}
+			}
+			if (!frameReady) {
+				countRejectedBatch();
+				return;
 			}
 			if (anyQueueOverflowed) {
 				totalDroppedBatches++;
 			}
-			if (anyAuxiliarySkipped) {
+			if (degraded) {
 				degradedUpdatesSinceLastCycle++;
 				totalDegradedUpdates++;
 			}
@@ -629,14 +668,18 @@ class Phoenix6SignalThread extends Thread {
 	}
 
 	private void recordRejectedBatch() {
-		isTimesyncActive = false;
 		lock.lock();
 		try {
-			totalFailedUpdates++;
-			consecutiveFailedBatches++;
+			countRejectedBatch();
 		} finally {
 			lock.unlock();
 		}
+	}
+
+	private void countRejectedBatch() {
+		isTimesyncActive = false;
+		totalFailedUpdates++;
+		consecutiveFailedBatches++;
 	}
 
 	private void syncStagingBuffers(ActiveBatch batch) {
@@ -646,9 +689,11 @@ class Phoenix6SignalThread extends Thread {
 			lastAcceptedSystemTimestampsSeconds = Arrays.copyOf(lastAcceptedSystemTimestampsSeconds, signalCount);
 			lastAcceptedDeviceTimestampsSeconds = Arrays.copyOf(lastAcceptedDeviceTimestampsSeconds, signalCount);
 			if (signalCount > prevLen) {
-				Arrays.fill(lastAcceptedSystemTimestampsSeconds, prevLen, signalCount, Double.NaN);
-				Arrays.fill(lastAcceptedDeviceTimestampsSeconds, prevLen, signalCount, Double.NaN);
+				Arrays.fill(lastAcceptedSystemTimestampsSeconds, prevLen, signalCount, Double.NEGATIVE_INFINITY);
+				Arrays.fill(lastAcceptedDeviceTimestampsSeconds, prevLen, signalCount, Double.NEGATIVE_INFINITY);
 			}
+			lastLiveSystemTimesSeconds = new double[signalCount];
+			Arrays.fill(lastLiveSystemTimesSeconds, Double.NEGATIVE_INFINITY);
 			signalFreshMask = new boolean[signalCount];
 			signalCommittedMask = new boolean[signalCount];
 		}
@@ -657,6 +702,10 @@ class Phoenix6SignalThread extends Thread {
 		if (stagedValues.length != recorderCount) {
 			stagedSignalFreshMask = new boolean[recorderCount];
 			stagedValues = new double[recorderCount];
+			stagedSourceTimesSeconds = new double[recorderCount];
+			lastPhoenixSourceTimesSeconds = new double[recorderCount];
+			Arrays.fill(lastPhoenixSourceTimesSeconds, Double.NaN);
+			stagedLiveUpdates = new boolean[recorderCount];
 			stagedTimestampsSeconds = new double[recorderCount];
 		}
 	}

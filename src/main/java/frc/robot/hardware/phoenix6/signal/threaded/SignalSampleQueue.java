@@ -4,8 +4,9 @@ import frc.utils.time.TimeUtil;
 
 class SignalSampleQueue {
 
-	static final int MAX_SAMPLES_PER_CYCLE = 25;
-	private static final double[] EMPTY_DOUBLES = new double[0];
+	static final int CAPACITY = 100;
+	private static final double[] EMPTY_DOUBLES = {};
+	private static final boolean[] EMPTY_FLAGS = {};
 
 	private final Phoenix6SignalThread thread;
 	private final double[] bufferedValues;
@@ -13,42 +14,53 @@ class SignalSampleQueue {
 
 	private int oldestIndex;
 	private int bufferedCount;
-	private long droppedSamples;
-	private double lastInsertedTimestampSeconds;
+	private final double[] sourceTimesSeconds = new double[CAPACITY];
+	private final boolean[] freshSamples = new boolean[CAPACITY];
+	private double latestValue;
+	private double latestTimeSeconds = Double.NaN;
+	private double cycleLatestValue;
+	private double cycleLatestTimeSeconds = Double.NaN;
+	private double[] cycleSourceTimesSeconds = EMPTY_DOUBLES;
+	private boolean[] cycleFreshSamples = EMPTY_FLAGS;
 
 	private double[] cycleValues;
 	private double[] cycleTimestampsSeconds;
 
 	SignalSampleQueue(Phoenix6SignalThread thread) {
 		this.thread = thread;
-		this.bufferedValues = new double[MAX_SAMPLES_PER_CYCLE];
-		this.bufferedTimestampsSeconds = new double[MAX_SAMPLES_PER_CYCLE];
+		this.bufferedValues = new double[CAPACITY];
+		this.bufferedTimestampsSeconds = new double[CAPACITY];
 		this.oldestIndex = 0;
 		this.bufferedCount = 0;
-		this.droppedSamples = 0;
-		this.lastInsertedTimestampSeconds = Double.NEGATIVE_INFINITY;
 		this.cycleValues = EMPTY_DOUBLES;
 		this.cycleTimestampsSeconds = EMPTY_DOUBLES;
 	}
 
-	boolean insert(double value, double timestampSeconds) {
-		double monotonicTimestampSeconds = Math.max(timestampSeconds, lastInsertedTimestampSeconds);
-		lastInsertedTimestampSeconds = monotonicTimestampSeconds;
+	void updateLatest(double value, double timestampSeconds) {
+		latestValue = value;
+		latestTimeSeconds = timestampSeconds;
+	}
 
-		int writeIndex = (oldestIndex + bufferedCount) % bufferedValues.length;
+	boolean insert(double value, double timestampSeconds, double sourceTimestampSeconds, boolean fresh) {
+		int writeIndex = (oldestIndex + bufferedCount) % CAPACITY;
 		bufferedValues[writeIndex] = value;
-		bufferedTimestampsSeconds[writeIndex] = monotonicTimestampSeconds;
+		bufferedTimestampsSeconds[writeIndex] = timestampSeconds;
+		sourceTimesSeconds[writeIndex] = sourceTimestampSeconds;
+		freshSamples[writeIndex] = fresh;
 		if (bufferedCount < bufferedValues.length) {
 			bufferedCount++;
 			return false;
 		}
 		oldestIndex = (oldestIndex + 1) % bufferedValues.length;
-		droppedSamples++;
 		return true;
 	}
 
 	void drainBufferedSamples() {
+		cycleLatestValue = latestValue;
+		cycleLatestTimeSeconds = latestTimeSeconds;
 		if (bufferedCount == 0) {
+			cycleSourceTimesSeconds = EMPTY_DOUBLES;
+			cycleFreshSamples = EMPTY_FLAGS;
 			cycleValues = EMPTY_DOUBLES;
 			cycleTimestampsSeconds = EMPTY_DOUBLES;
 			return;
@@ -56,9 +68,13 @@ class SignalSampleQueue {
 
 		double[] values = new double[bufferedCount];
 		double[] timestampsSeconds = new double[bufferedCount];
+		cycleSourceTimesSeconds = new double[bufferedCount];
+		cycleFreshSamples = new boolean[bufferedCount];
 		for (int i = 0; i < bufferedCount; i++) {
 			int bufferIndex = (oldestIndex + i) % bufferedValues.length;
 			values[i] = bufferedValues[bufferIndex];
+			cycleSourceTimesSeconds[i] = sourceTimesSeconds[bufferIndex];
+			cycleFreshSamples[i] = freshSamples[bufferIndex];
 			timestampsSeconds[i] = bufferedTimestampsSeconds[bufferIndex];
 		}
 		oldestIndex = 0;
@@ -84,8 +100,20 @@ class SignalSampleQueue {
 		return cycleTimestampsSeconds;
 	}
 
-	long getDroppedSamples() {
-		return droppedSamples;
+	double getCycleLatestTimeSeconds() {
+		return cycleLatestTimeSeconds;
+	}
+
+	double getCycleLatestValue() {
+		return cycleLatestValue;
+	}
+
+	double[] getCycleSourceTimesSeconds() {
+		return cycleSourceTimesSeconds;
+	}
+
+	boolean[] getCycleFreshSamples() {
+		return cycleFreshSamples;
 	}
 
 }

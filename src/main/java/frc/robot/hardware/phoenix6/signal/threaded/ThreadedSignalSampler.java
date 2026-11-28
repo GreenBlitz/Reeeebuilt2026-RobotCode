@@ -1,9 +1,15 @@
 package frc.robot.hardware.phoenix6.signal.threaded;
 
-interface ThreadedSignalSampler {
+import frc.robot.hardware.phoenix6.signal.SignalGetter;
 
-	double captureValue();
+interface ThreadedSignalSampler extends SignalGetter {
 
-	double captureTimestampSeconds(double batchTimestampSeconds);
+	default double captureValue(double phoenixTimeSeconds) {
+		return getSignal().getValueAsDouble();
+	}
+
+	default double valueTimeSeconds(double sourceTimeSeconds, double frameTimeSeconds) {
+		return sourceTimeSeconds;
+	}
 
 }

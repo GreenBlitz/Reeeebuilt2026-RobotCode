@@ -21,12 +21,13 @@ public class ThreadedLatencySignal extends ThreadedAngleSignal {
 	}
 
 	@Override
-	public double captureValue() {
-		return BaseStatusSignal.getLatencyCompensatedValueAsDouble(signal, slopeSignal);
+	public double captureValue(double phoenixTimeSeconds) {
+		double latencySeconds = Math.min(0.300, phoenixTimeSeconds - signal.getTimestamp().getTime());
+		return signal.getValueAsDouble() + slopeSignal.getValueAsDouble() * latencySeconds;
 	}
 
 	@Override
-	public double captureTimestampSeconds(double batchTimestampSeconds) {
+	public double valueTimeSeconds(double sourceTimeSeconds, double batchTimestampSeconds) {
 		return batchTimestampSeconds;
 	}
 

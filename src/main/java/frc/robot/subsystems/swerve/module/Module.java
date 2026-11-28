@@ -5,6 +5,7 @@ import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.kinematics.SwerveModulePosition;
 import edu.wpi.first.math.kinematics.SwerveModuleState;
 import frc.constants.MathConstants;
+import frc.robot.hardware.interfaces.BufferedInputSignal;
 import frc.robot.hardware.interfaces.ControllableMotor;
 import frc.robot.hardware.interfaces.IAngleEncoder;
 import frc.robot.subsystems.swerve.module.extrainputs.DriveInputsAutoLogged;
@@ -42,6 +43,7 @@ public class Module {
 
 	private SwerveModuleState targetState;
 	private Rotation2d startingSteerPosition;
+	private Rotation2d latestDrivePosition;
 	private boolean isClosedLoop;
 
 	public Module(
@@ -103,14 +105,19 @@ public class Module {
 		driveInputs.uncoupledVelocityAnglesPerSecond = ModuleUtil
 			.uncoupleDriveAngle(driveSignals.velocity().getLatestValue(), steerSignals.velocity().getLatestValue(), constants.couplingRatio());
 
+		latestDrivePosition = uncouplePosition(driveSignals.position().getLatestValue(), steerSignals.position().getLatestValue());
 		Rotation2d[] drivePositions = driveSignals.position().asArray();
 		Rotation2d[] steerPositions = steerSignals.position().asArray();
 		int sampleCount = Math.min(drivePositions.length, steerPositions.length);
 		driveInputs.uncoupledPositions = new Rotation2d[sampleCount];
 		for (int i = 0; i < sampleCount; i++) {
-			Rotation2d steerDelta = Rotation2d.fromRotations(steerPositions[i].getRotations() - startingSteerPosition.getRotations());
-			driveInputs.uncoupledPositions[i] = ModuleUtil.uncoupleDriveAngle(drivePositions[i], steerDelta, constants.couplingRatio());
+			driveInputs.uncoupledPositions[i] = uncouplePosition(drivePositions[i], steerPositions[i]);
 		}
+	}
+
+	private Rotation2d uncouplePosition(Rotation2d drivePosition, Rotation2d steerPosition) {
+		Rotation2d steerDelta = Rotation2d.fromRotations(steerPosition.getRotations() - startingSteerPosition.getRotations());
+		return ModuleUtil.uncoupleDriveAngle(drivePosition, steerDelta, constants.couplingRatio());
 	}
 
 	public void updateInputs() {
@@ -258,10 +265,20 @@ public class Module {
 		);
 	}
 
+	public SwerveModuleState getOdometryState(int index) {
+		double frameTimeSeconds = getOdometryTimestampsSeconds()[index];
+		Rotation2d driveVelocity = ModuleUtil.uncoupleDriveAngle(
+			BufferedInputSignal.frameValue(driveSignals.velocity(), index, frameTimeSeconds),
+			BufferedInputSignal.frameValue(steerSignals.velocity(), index, frameTimeSeconds),
+			constants.couplingRatio()
+		);
+		return new SwerveModuleState(toDriveMeters(driveVelocity), steerSignals.position().asArray()[index]);
+	}
+
 	public int getNumberOfOdometrySamples() {
 		return Math.min(
-			Math.min(driveInputs.positionsMeters.length, steerSignals.position().asArray().length),
-			driveSignals.position().getTimestamps().length
+			Math.min(BufferedInputSignal.frameCount(driveSignals.position()), BufferedInputSignal.frameCount(steerSignals.position())),
+			driveInputs.positionsMeters.length
 		);
 	}
 
@@ -278,7 +295,7 @@ public class Module {
 	}
 
 	public Rotation2d getDrivePosition() {
-		return driveInputs.uncoupledPositions[driveInputs.uncoupledPositions.length - 1];
+		return latestDrivePosition;
 	}
 
 	public double getDriveVelocityMetersPerSecond() {

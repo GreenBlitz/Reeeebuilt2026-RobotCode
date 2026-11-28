@@ -1,52 +1,31 @@
 package frc.robot.hardware.phoenix6.signal.threaded;
 
 import com.ctre.phoenix6.StatusSignal;
+import com.ctre.phoenix6.Utils;
 import frc.robot.Robot;
-import frc.robot.hardware.phoenix6.signal.SignalGetter;
+import frc.robot.hardware.interfaces.BufferedInputSignal;
 import frc.robot.hardware.signal.DoubleSignal;
 import frc.utils.TimedValue;
-import frc.utils.time.TimeUtil;
 import org.littletonrobotics.junction.LogTable;
 
 import java.util.Arrays;
 
-public class ThreadedDoubleSignal extends DoubleSignal implements SignalGetter, ThreadedSignalSampler {
+public class ThreadedDoubleSignal extends DoubleSignal implements BufferedInputSignal<Double>, ThreadedSignalSampler {
 
-	private static final String SAMPLES_LOG_SUFFIX = "Samples";
-	private static final String TIMESTAMPS_LOG_SUFFIX = "Timestamps";
-	private static final double MAX_LATENCY_COMPENSATION_SECONDS = 0.300;
+	private static final double[] EMPTY_SAMPLES = {};
 
 	private final StatusSignal<?> signal;
-	private final SignalSampleQueue sampleQueue;
-
-	private double[] primitiveSamples;
-	private Double[] boxedSamples;
-	private double[] timestampsSeconds;
+	private final ThreadedSampleHistory<Double> history;
 
 	ThreadedDoubleSignal(String name, StatusSignal<?> signal, SignalSampleQueue sampleQueue) {
 		super(name);
 		this.signal = signal;
-		this.sampleQueue = sampleQueue;
-
-		TimedValue<Double> initialValue = getLatestTimedValue();
+		TimedValue<Double> latest = getLatestTimedValue();
 		if (!Robot.ROBOT_TYPE.isReplay() && signal != null) {
-			initialValue.setValue(signal.getValueAsDouble());
-			initialValue.setTimestamp(TimeUtil.getCurrentTimeSeconds());
+			latest.setValue(signal.getValueAsDouble());
+			latest.setTimestamp(Utils.currentTimeToFPGATime(signal.getTimestamp().getTime()));
 		}
-		this.primitiveSamples = new double[] {initialValue.getValue()};
-		this.boxedSamples = new Double[] {initialValue.getValue()};
-		this.timestampsSeconds = new double[] {initialValue.getTimestamp()};
-	}
-
-	@Override
-	public double captureValue() {
-		return signal.getValueAsDouble();
-	}
-
-	@Override
-	public double captureTimestampSeconds(double batchTimestampSeconds) {
-		double clampedLatencySeconds = Math.min(MAX_LATENCY_COMPENSATION_SECONDS, Math.max(0.0, signal.getTimestamp().getLatency()));
-		return batchTimestampSeconds - clampedLatencySeconds;
+		history = new ThreadedSampleHistory<>(sampleQueue, latest, Double[]::new, Double::valueOf);
 	}
 
 	@Override
@@ -56,85 +35,47 @@ public class ThreadedDoubleSignal extends DoubleSignal implements SignalGetter, 
 
 	@Override
 	public Double[] asArray() {
-		return boxedSamples;
+		return history.values();
 	}
 
 	@Override
 	public double[] getTimestamps() {
-		return timestampsSeconds;
+		return history.timestampsSeconds();
+	}
+
+	@Override
+	public int getFrameCount() {
+		return history.frameCount();
+	}
+
+	@Override
+	public Double getFrameValue(int index, double frameTimestampSeconds) {
+		return history.frameValue(index, frameTimestampSeconds);
 	}
 
 	@Override
 	protected void updateValue(TimedValue<Double> timedValue) {
-		if (Robot.ROBOT_TYPE.isReplay()) {
-			return;
+		if (!Robot.ROBOT_TYPE.isReplay()) {
+			history.update();
 		}
-		sampleQueue.updateCycleSamples();
-		double[] rawValues = sampleQueue.getCycleValues();
-		double[] rawTimestampsSeconds = sampleQueue.getCycleTimestampsSeconds();
-		int sampleCount = Math.min(rawValues.length, rawTimestampsSeconds.length);
-
-		if (sampleCount == 0) {
-			double latestValue = timedValue.getValue();
-			primitiveSamples = new double[] {latestValue};
-			boxedSamples = new Double[] {latestValue};
-			timestampsSeconds = new double[] {timedValue.getTimestamp()};
-			return;
-		}
-
-		primitiveSamples = new double[sampleCount];
-		boxedSamples = new Double[sampleCount];
-		timestampsSeconds = new double[sampleCount];
-		for (int i = 0; i < sampleCount; i++) {
-			primitiveSamples[i] = rawValues[i];
-			boxedSamples[i] = rawValues[i];
-			timestampsSeconds[i] = rawTimestampsSeconds[i];
-		}
-		timedValue.setValue(primitiveSamples[sampleCount - 1]);
-		timedValue.setTimestamp(timestampsSeconds[sampleCount - 1]);
 	}
 
 	@Override
 	public void toLog(LogTable table) {
 		updateValue(getLatestTimedValue());
 		table.put(getName(), getLatestValue());
-		table.put(getName() + SAMPLES_LOG_SUFFIX, primitiveSamples);
-		table.put(getName() + TIMESTAMPS_LOG_SUFFIX, timestampsSeconds);
+		table.put(
+			getName() + "Samples",
+			getFrameCount() == 0 ? EMPTY_SAMPLES : Arrays.stream(asArray()).mapToDouble(Double::doubleValue).toArray()
+		);
+		history.writeTiming(table, getName());
 	}
 
 	@Override
 	public void fromLog(LogTable table) {
-		TimedValue<Double> latest = getLatestTimedValue();
-		double fallbackValue = table.get(getName(), latest.getValue());
-		primitiveSamples = readSamplesFromLog(table, fallbackValue);
-		boxedSamples = toBoxedArray(primitiveSamples);
-		timestampsSeconds = readTimestampsFromLog(table, primitiveSamples.length);
-		latest.setValue(primitiveSamples[primitiveSamples.length - 1]);
-		latest.setTimestamp(timestampsSeconds[timestampsSeconds.length - 1]);
-	}
-
-	private double[] readSamplesFromLog(LogTable table, double fallbackValue) {
-		double[] loggedSamples = table.get(getName() + SAMPLES_LOG_SUFFIX, new double[] {fallbackValue});
-		return loggedSamples.length > 0 ? loggedSamples : new double[] {fallbackValue};
-	}
-
-	private Double[] toBoxedArray(double[] values) {
-		Double[] boxed = new Double[values.length];
-		for (int i = 0; i < values.length; i++) {
-			boxed[i] = values[i];
-		}
-		return boxed;
-	}
-
-	private double[] readTimestampsFromLog(LogTable table, int sampleCount) {
-		double currentTimeSeconds = TimeUtil.getCurrentTimeSeconds();
-		double[] loggedTimestampsSeconds = table.get(getName() + TIMESTAMPS_LOG_SUFFIX, new double[] {currentTimeSeconds});
-		if (loggedTimestampsSeconds.length == sampleCount) {
-			return loggedTimestampsSeconds;
-		}
-		double[] fallbackTimestampsSeconds = new double[sampleCount];
-		Arrays.fill(fallbackTimestampsSeconds, currentTimeSeconds);
-		return fallbackTimestampsSeconds;
+		Double liveValue = table.get(getName(), getLatestValue());
+		Double[] values = Arrays.stream(table.get(getName() + "Samples", new double[0])).boxed().toArray(Double[]::new);
+		history.restore(table, getName(), liveValue, values);
 	}
 
 }

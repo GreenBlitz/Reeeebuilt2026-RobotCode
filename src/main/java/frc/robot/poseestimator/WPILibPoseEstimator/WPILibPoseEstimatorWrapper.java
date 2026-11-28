@@ -26,8 +26,6 @@ import java.util.Optional;
 
 public class WPILibPoseEstimatorWrapper implements IPoseEstimator {
 
-	private static final double MAX_RETAINED_ACCELERATION_AGE_SECONDS = 0.050;
-
 	private final String logPath;
 	private final SwerveDriveKinematics kinematics;
 	private final Odometry<SwerveModulePosition[]> odometryEstimator;
@@ -101,10 +99,6 @@ public class WPILibPoseEstimatorWrapper implements IPoseEstimator {
 
 	@Override
 	public void updateOdometry(OdometryData data) {
-		if (data.getTimestampSeconds() <= lastOdometryData.getTimestampSeconds()) {
-			return;
-		}
-
 		Twist2d changeInPose = kinematics.toTwist2d(lastOdometryData.getWheelPositions(), data.getWheelPositions());
 		if (data.getIMUOrientation().isEmpty()) {
 			data.setIMUOrientation(
@@ -121,21 +115,12 @@ public class WPILibPoseEstimatorWrapper implements IPoseEstimator {
 		poseEstimator
 			.updateWithTime(data.getTimestampSeconds(), Rotation2d.fromRadians(data.getIMUOrientation().get().getZ()), data.getWheelPositions());
 		imuYawBuffer.addSample(data.getTimestampSeconds(), Rotation2d.fromRadians(data.getIMUOrientation().get().getZ()));
-		data.getTimedIMUXYAccelerationG()
-			.ifPresent(timedAcceleration -> imuXYAccelerationGBuffer.addSample(timedAcceleration.getTimestamp(), timedAcceleration.getValue()));
+		data.getIMUXYAccelerationG().ifPresent((acceleration) -> imuXYAccelerationGBuffer.addSample(data.getTimestampSeconds(), acceleration));
 
 		lastOdometryData.setWheelPositions(data.getWheelPositions());
 		lastOdometryData.setWheelStates(data.getWheelStates());
 		lastOdometryData.setIMUOrientation(data.getIMUOrientation());
-		if (data.getTimedIMUXYAccelerationG().isPresent()) {
-			lastOdometryData.setTimedIMUXYAcceleration(data.getTimedIMUXYAccelerationG());
-		} else if (
-			lastOdometryData.getTimedIMUXYAccelerationG()
-				.map(previous -> (data.getTimestampSeconds() - previous.getTimestamp()) > MAX_RETAINED_ACCELERATION_AGE_SECONDS)
-				.orElse(false)
-		) {
-			lastOdometryData.setTimedIMUXYAcceleration(Optional.empty());
-		}
+		lastOdometryData.setIMUXYAcceleration(data.getIMUXYAccelerationG());
 		lastOdometryData.setTimestamp(data.getTimestampSeconds());
 	}
 
