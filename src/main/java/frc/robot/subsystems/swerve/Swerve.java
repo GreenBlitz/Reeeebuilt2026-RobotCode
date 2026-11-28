@@ -46,6 +46,7 @@ public class Swerve extends GBSubsystem {
 	private final IMUSignals imuSignals;
 
 	private final SwerveDriveKinematics kinematics;
+	private OdometryData[] odometryFrames = {};
 	private final HeadingStabilizer headingStabilizer;
 	private final SwerveCommandsBuilder commandsBuilder;
 	private final SwerveStateHandler stateHandler;
@@ -168,6 +169,7 @@ public class Swerve extends GBSubsystem {
 	public void update() {
 		updateIMU();
 		modules.updateInputs();
+		odometryFrames = readOdometryFrames();
 
 		currentState.log(constants.stateLogPath());
 
@@ -183,23 +185,26 @@ public class Swerve extends GBSubsystem {
 	}
 
 	public int getNumberOfOdometrySamples() {
-		return Math.min(imuSignals.yawSignal().asArray().length, modules.getNumberOfOdometrySamples());
+		return odometryFrames.length;
 	}
 
 	public OdometryData[] getAllOdometryData() {
-		OdometryData[] odometryData = new OdometryData[getNumberOfOdometrySamples()];
+		return odometryFrames;
+	}
 
-		for (int i = 0; i < odometryData.length; i++) {
-			odometryData[i] = new OdometryData(
-				imuSignals.yawSignal().getTimestamps()[i],
+	private OdometryData[] readOdometryFrames() {
+		OdometryData[] frames = new OdometryData[modules.getNumberOfOdometrySamples()];
+		for (int i = 0; i < frames.length; i++) {
+			double timeSeconds = imu instanceof EmptyIMU ? imuSignals.yawSignal().getTimestamp() : modules.getOdometryTimestampSeconds(i);
+			frames[i] = new OdometryData(
+				timeSeconds,
 				modules.getWheelPositions(i),
-				modules.getCurrentStates(),
-				imu instanceof EmptyIMU ? Optional.empty() : Optional.of(imuSignals.getAllOrientations()[i]),
-				imu instanceof EmptyIMU ? Optional.empty() : Optional.of(imuSignals.getAllAccelerationsG()[i].toTranslation2d())
+				modules.getOdometryStates(i),
+				imu instanceof EmptyIMU ? Optional.empty() : Optional.of(imuSignals.getOrientation(i, timeSeconds)),
+				imu instanceof EmptyIMU ? Optional.empty() : Optional.of(imuSignals.getXYAccelerationG(i, timeSeconds))
 			);
 		}
-
-		return odometryData;
+		return frames;
 	}
 
 	public double getDriveRadiusMeters() {

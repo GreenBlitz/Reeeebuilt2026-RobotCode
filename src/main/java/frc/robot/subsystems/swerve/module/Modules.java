@@ -124,6 +124,18 @@ public class Modules {
 		return swerveModulePositions;
 	}
 
+	public SwerveModuleState[] getOdometryStates(int index) {
+		SwerveModuleState[] states = new SwerveModuleState[modules.length];
+		for (int i = 0; i < modules.length; i++) {
+			states[i] = modules[i].getOdometryState(index);
+		}
+		return states;
+	}
+
+	public double getOdometryTimestampSeconds(int odometrySampleIndex) {
+		return modules[0].getOdometryTimestampsSeconds()[odometrySampleIndex];
+	}
+
 
 	public boolean isAtTargetVelocities(double speedToleranceMetersPerSecond) {
 		for (Module module : modules) {

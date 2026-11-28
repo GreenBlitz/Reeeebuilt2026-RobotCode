@@ -2,6 +2,7 @@ package frc.robot.subsystems.swerve;
 
 import edu.wpi.first.math.geometry.*;
 import frc.robot.hardware.interfaces.InputSignal;
+import frc.robot.hardware.interfaces.BufferedInputSignal;
 
 public record IMUSignals(
 	InputSignal<Rotation2d> rollSignal,
@@ -32,6 +33,21 @@ public record IMUSignals(
 			allOrientations[i] = new Rotation3d(allRollValues[i].getRadians(), allPitchValues[i].getRadians(), allYawValues[i].getRadians());
 		}
 		return allOrientations;
+	}
+
+	public Rotation3d getOrientation(int index, double timestampSeconds) {
+		return new Rotation3d(
+			BufferedInputSignal.frameValue(rollSignal, index, timestampSeconds).getRadians(),
+			BufferedInputSignal.frameValue(pitchSignal, index, timestampSeconds).getRadians(),
+			BufferedInputSignal.frameValue(yawSignal, index, timestampSeconds).getRadians()
+		);
+	}
+
+	public Translation2d getXYAccelerationG(int index, double timestampSeconds) {
+		return new Translation2d(
+			BufferedInputSignal.frameValue(xAccelerationGSignal, index, timestampSeconds),
+			BufferedInputSignal.frameValue(yAccelerationGSignal, index, timestampSeconds)
+		);
 	}
 
 	public Rotation3d getLatestOrientation() {
