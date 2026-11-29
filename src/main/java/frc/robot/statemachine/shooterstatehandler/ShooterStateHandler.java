@@ -150,6 +150,7 @@ public class ShooterStateHandler {
 			Logger.recordOutput(logPath + "/HasBallBeenShot",hasBallBeenShot);
 			return hasBallBeenShot;
 		}
+
 		Logger.recordOutput(logPath + "/HasBallBeenShot",false);
 		return false;
 	}
