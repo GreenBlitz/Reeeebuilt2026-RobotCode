@@ -41,7 +41,6 @@ import frc.robot.subsystems.constants.intakeRollers.IntakeRollerConstants;
 import frc.robot.subsystems.constants.magazine.MagazineConstant;
 import frc.robot.subsystems.constants.turret.TurretConstants;
 import frc.robot.subsystems.constants.upperRoller.UpperRollerConstants;
-import frc.robot.subsystems.flywheel.FlyWheel;
 import frc.robot.subsystems.roller.Roller;
 import frc.robot.subsystems.roller.VelocityRoller;
 import frc.robot.subsystems.swerve.Swerve;
@@ -76,7 +75,7 @@ public class Robot {
 
 	public static final RobotType ROBOT_TYPE = RobotType.determineRobotType(false);
 
-	private final FlyWheel flyWheel;
+	private final VelocityRoller flyWheel;
 	private final VelocityPositionArm turret;
 	private final Arm hood;
 
@@ -355,7 +354,7 @@ public class Robot {
 		return 0;
 	}
 
-	public FlyWheel getFlyWheel() {
+	public VelocityRoller getFlyWheel() {
 		return flyWheel;
 	}
 

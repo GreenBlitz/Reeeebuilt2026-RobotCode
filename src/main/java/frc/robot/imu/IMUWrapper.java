@@ -54,7 +54,7 @@ public class IMUWrapper {
 	}
 
 	public Translation3d getLatestAccelerationMetersPerSecondSquared() {
-		return getLatestAccelerationG().times(RobotConstants.LOCAL_G);
+		return getLatestAccelerationG().times(RobotConstants.G_LOCAL);
 	}
 
 	public TimedValue<Rotation2d> getWrappedYaw() {

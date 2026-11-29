@@ -8,7 +8,7 @@ import frc.robot.subsystems.arm.VelocityPositionArm;
 import frc.robot.subsystems.constants.flywheel.FlywheelConstants;
 import frc.robot.subsystems.constants.hood.HoodConstants;
 import frc.robot.subsystems.constants.turret.TurretConstants;
-import frc.robot.subsystems.flywheel.FlyWheel;
+import frc.robot.subsystems.roller.VelocityRoller;
 import frc.utils.time.TimeUtil;
 import org.littletonrobotics.junction.Logger;
 
@@ -18,7 +18,7 @@ public class ShooterStateHandler {
 
 	private final VelocityPositionArm turret;
 	private final Arm hood;
-	private final FlyWheel flyWheel;
+	private final VelocityRoller flyWheel;
 	private final Supplier<ShootingParams> shootingParamsSupplier;
 	private final String logPath;
 	private boolean hasHoodBeenReset;
@@ -29,7 +29,7 @@ public class ShooterStateHandler {
 	public ShooterStateHandler(
 		VelocityPositionArm turret,
 		Arm hood,
-		FlyWheel flyWheel,
+		VelocityRoller flyWheel,
 		Supplier<ShootingParams> shootingParamsSupplier,
 		String logPath
 	) {
@@ -67,7 +67,7 @@ public class ShooterStateHandler {
 		return new ParallelCommandGroup(
 			turret.getCommandsBuilder().stayInPlace(),
 			hood.getCommandsBuilder().stayInPlace(),
-			flyWheel.getCommandBuilder().stop()
+			flyWheel.getCommandsBuilder().stop()
 		);
 	}
 
@@ -83,7 +83,7 @@ public class ShooterStateHandler {
 				"Safe move to position"
 			),
 			hood.getCommandsBuilder().setTargetPosition(() -> shootingParamsSupplier.get().targetHoodPosition()),
-			flyWheel.getCommandBuilder().setTargetVelocity(ShooterConstants.DEFAULT_FLYWHEEL_ROTATIONS_PER_SECOND)
+			flyWheel.getCommandsBuilder().setVelocity(ShooterConstants.DEFAULT_FLYWHEEL_ROTATIONS_PER_SECOND)
 		);
 	}
 
