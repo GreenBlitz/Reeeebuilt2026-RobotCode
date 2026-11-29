@@ -19,8 +19,8 @@ public class FlywheelConstants {
 
 	public static final String LOG_PATH = RobotConstants.SUBSYSTEM_LOGPATH_PREFIX + "/FlyWheel";
 
-	public final static boolean IS_MASTER_INVERTED = true;
-	public final static boolean IS_FOLLOWER_INVERTED = false;
+	public final static boolean IS_MASTER_INVERTED = false;
+	public final static boolean IS_FOLLOWER_INVERTED = true;
 
 	public final static SysIdRoutine.Config SYSID = new SysIdRoutine.Config(
 			Units.Volts.of(1).per(Units.Second),
@@ -51,7 +51,7 @@ public class FlywheelConstants {
 		SIMULATION_SLOT.kA = 0;
 		SIMULATION_SLOT.kS = 0;
 
-		FOLLOWER_CONFIG.motorConfig.MotorOutput.Inverted = InvertedValue.CounterClockwise_Positive;
+		FOLLOWER_CONFIG.motorConfig.MotorOutput.Inverted = IS_FOLLOWER_INVERTED ? InvertedValue.Clockwise_Positive : InvertedValue.CounterClockwise_Positive;;
 		FOLLOWER_CONFIG.motorConfig.Feedback.SensorToMechanismRatio = 0.6428;
 		FOLLOWER_CONFIG.motorConfig.CurrentLimits.StatorCurrentLimit = FlywheelConstants.CURRENT_LIMIT;
 		FOLLOWER_CONFIG.motorConfig.CurrentLimits.StatorCurrentLimitEnable = true;
