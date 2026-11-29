@@ -1,15 +1,11 @@
 package frc.robot.subsystems.roller;
 
 import edu.wpi.first.math.geometry.Rotation2d;
-import frc.constants.MathConstants;
-import frc.joysticks.SmartJoystick;
 import frc.robot.hardware.interfaces.IRequest;
 import frc.robot.hardware.interfaces.InputSignal;
 import frc.robot.hardware.interfaces.ControllableMotor;
-import frc.utils.calibration.sysid.SysIdCalibrator;
 import frc.utils.time.TimeUtil;
 import org.littletonrobotics.junction.Logger;
-import org.opencv.core.Mat;
 
 public class VelocityRoller extends Roller {
 

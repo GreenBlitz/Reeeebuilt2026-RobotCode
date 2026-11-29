@@ -23,11 +23,11 @@ public class FlywheelConstants {
 	public final static boolean IS_FOLLOWER_INVERTED = true;
 
 	public final static SysIdRoutine.Config SYSID = new SysIdRoutine.Config(
-			Units.Volts.of(1).per(Units.Second),
-			Units.Volts.of(7),
-					null,
-	state -> SignalLogger.writeString(LOG_PATH + "/state", state.toString())
-			);
+		Units.Volts.of(1).per(Units.Second),
+		Units.Volts.of(7),
+		null,
+		state -> SignalLogger.writeString(LOG_PATH + "/state", state.toString())
+	);
 
 	public static final FeedbackConfigs FEEDBACK_CONFIGS = new FeedbackConfigs();
 	public static final Slot0Configs REAL_SLOT = new Slot0Configs();
@@ -51,7 +51,10 @@ public class FlywheelConstants {
 		SIMULATION_SLOT.kA = 0;
 		SIMULATION_SLOT.kS = 0;
 
-		FOLLOWER_CONFIG.motorConfig.MotorOutput.Inverted = IS_FOLLOWER_INVERTED ? InvertedValue.Clockwise_Positive : InvertedValue.CounterClockwise_Positive;;
+		FOLLOWER_CONFIG.motorConfig.MotorOutput.Inverted = IS_FOLLOWER_INVERTED
+			? InvertedValue.Clockwise_Positive
+			: InvertedValue.CounterClockwise_Positive;
+		;
 		FOLLOWER_CONFIG.motorConfig.Feedback.SensorToMechanismRatio = 0.6428;
 		FOLLOWER_CONFIG.motorConfig.CurrentLimits.StatorCurrentLimit = FlywheelConstants.CURRENT_LIMIT;
 		FOLLOWER_CONFIG.motorConfig.CurrentLimits.StatorCurrentLimitEnable = true;
@@ -59,7 +62,7 @@ public class FlywheelConstants {
 		FOLLOWER_CONFIG.motorConfig.CurrentLimits.SupplyCurrentLimitEnable = true;
 
 		FOLLOWER_CONFIG.followerIDs = new TalonFXFollowerConfig.TalonFXFollowerID[] {
-				new TalonFXFollowerConfig.TalonFXFollowerID("flyWheelFollower", IDs.TalonFXIDs.FLYWHEEL_FOLLOWER, MotorAlignmentValue.Opposed)};
+			new TalonFXFollowerConfig.TalonFXFollowerID("flyWheelFollower", IDs.TalonFXIDs.FLYWHEEL_FOLLOWER, MotorAlignmentValue.Opposed)};
 	}
 
 	public static final double MOMENT_OF_INERTIA = 0.01;
@@ -68,7 +71,19 @@ public class FlywheelConstants {
 	public static final Rotation2d FLYWHEEL_ACCELERATION_THRESHOLD_FOR_SHOT = Rotation2d.fromRotations(-105);
 
 	public static VelocityRoller createFlyWheel() {
-		return TalonFXRollerBuilder.buildVelocityRoller(LOG_PATH, IDs.TalonFXIDs.FLYWHEEL,REAL_SLOT,SIMULATION_SLOT,FOLLOWER_CONFIG,SYSID,CURRENT_LIMIT,FEEDBACK_CONFIGS,MOMENT_OF_INERTIA,IS_MASTER_INVERTED,true);
+		return TalonFXRollerBuilder.buildVelocityRoller(
+			LOG_PATH,
+			IDs.TalonFXIDs.FLYWHEEL,
+			REAL_SLOT,
+			SIMULATION_SLOT,
+			FOLLOWER_CONFIG,
+			SYSID,
+			CURRENT_LIMIT,
+			FEEDBACK_CONFIGS,
+			MOMENT_OF_INERTIA,
+			IS_MASTER_INVERTED,
+			true
+		);
 	}
 
 }

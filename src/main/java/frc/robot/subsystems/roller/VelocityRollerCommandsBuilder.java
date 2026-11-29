@@ -23,10 +23,7 @@ public class VelocityRollerCommandsBuilder extends RollerCommandsBuilder {
 	}
 
 	public Command setVelocityAsSupplier(Supplier<Rotation2d> velocity) {
-		return roller.asSubsystemCommand(
-				new RunCommand(() -> roller.setVelocity(velocity.get())),
-				"set velocity as supplier"
-		);
+		return roller.asSubsystemCommand(new RunCommand(() -> roller.setVelocity(velocity.get())), "set velocity as supplier");
 	}
 
 

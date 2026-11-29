@@ -145,13 +145,14 @@ public class ShooterStateHandler {
 	}
 
 	public boolean hasABallBeenShot() {
-		boolean hasBallBeenShot = flyWheel.getAcceleration().getRotations() < FlywheelConstants.FLYWHEEL_ACCELERATION_THRESHOLD_FOR_SHOT.getRotations();
+		boolean hasBallBeenShot = flyWheel.getAcceleration().getRotations()
+			< FlywheelConstants.FLYWHEEL_ACCELERATION_THRESHOLD_FOR_SHOT.getRotations();
 		if (currentState == ShooterState.SHOOT || currentState == ShooterState.CALIBRATION) {
-			Logger.recordOutput(logPath + "/HasBallBeenShot",hasBallBeenShot);
+			Logger.recordOutput(logPath + "/HasBallBeenShot", hasBallBeenShot);
 			return hasBallBeenShot;
 		}
 
-		Logger.recordOutput(logPath + "/HasBallBeenShot",false);
+		Logger.recordOutput(logPath + "/HasBallBeenShot", false);
 		return false;
 	}
 
