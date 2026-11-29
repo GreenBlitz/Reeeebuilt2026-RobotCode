@@ -36,7 +36,7 @@ public class TalonFXRollerBuilder {
 		Slot0Configs simulationVelocityControlConfig,
 		TalonFXFollowerConfig talonFXFollowerConfig,
 		SysIdRoutine.Config sysIdRoutineConfig,
-		int currentLimit,
+		double currentLimit,
 		FeedbackConfigs feedbackConfigs,
 		double momentOfInertia,
 		boolean isInverted,
@@ -109,7 +109,7 @@ public class TalonFXRollerBuilder {
 		Slot0Configs simulationVelocityControlConfig,
 		double maxForwardPower,
 		double maxBackwardPower,
-		int currentLimit,
+		double currentLimit,
 		FeedbackConfigs feedbackConfigs,
 		double momentOfInertia,
 		boolean isInverted
@@ -165,7 +165,7 @@ public class TalonFXRollerBuilder {
 		Phoenix6DeviceID id,
 		boolean inverted,
 		FeedbackConfigs feedbackConfigs,
-		int currentLimit,
+		double currentLimit,
 		double momentOfInertia
 	) {
 		SimpleMotorSimulation motorSimulation = new SimpleMotorSimulation(
@@ -209,7 +209,7 @@ public class TalonFXRollerBuilder {
 	public static TalonFXConfiguration buildConfiguration(
 		boolean inverted,
 		FeedbackConfigs feedbackConfigs,
-		int currentLimit,
+		double currentLimit,
 		Slot0Configs ConfigurationSlots
 	) {
 		TalonFXConfiguration configs = new TalonFXConfiguration();
