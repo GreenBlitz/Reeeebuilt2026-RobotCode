@@ -58,10 +58,10 @@ public class MagazineConstant {
 			IDs.TalonFXIDs.MAGAZINE,
 			REAL_SLOTS_CONFIG,
 			SIMULATION_SLOTS_CONFIG,
+			FEEDBACK_CONFIGS,
 			new TalonFXFollowerConfig(),
 			new SysIdRoutine.Config(),
 			CURRENT_LIMIT,
-			FEEDBACK_CONFIGS,
 			MOMENT_OF_INERTIA,
 			IS_INVERTED,
 			false

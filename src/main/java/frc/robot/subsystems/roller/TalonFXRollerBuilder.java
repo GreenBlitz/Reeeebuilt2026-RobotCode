@@ -34,10 +34,10 @@ public class TalonFXRollerBuilder {
 		Phoenix6DeviceID deviceID,
 		Slot0Configs realVelocityControlConfig,
 		Slot0Configs simulationVelocityControlConfig,
+		FeedbackConfigs feedbackConfigs,
 		TalonFXFollowerConfig talonFXFollowerConfig,
 		SysIdRoutine.Config sysIdRoutineConfig,
 		double currentLimit,
-		FeedbackConfigs feedbackConfigs,
 		double momentOfInertia,
 		boolean isInverted,
 		boolean isFlywheel
