@@ -4,10 +4,8 @@ import com.ctre.phoenix6.configs.FeedbackConfigs;
 import com.ctre.phoenix6.configs.Slot0Configs;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.geometry.Translation3d;
-import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
 import frc.robot.IDs;
 import frc.robot.RobotConstants;
-import frc.robot.hardware.phoenix6.motors.TalonFXFollowerConfig;
 import frc.robot.statemachine.shooterstatehandler.TurretCalculations;
 import frc.robot.subsystems.arm.ArmSimulationConstants;
 import frc.robot.subsystems.arm.TalonFXArmBuilder;
@@ -74,8 +72,7 @@ public class TurretConstants {
 			MOMENT_OF_INERTIA,
 			TURRET_RADIUS
 		);
-		return new TalonFXArmBuilder()
-			.withSimulationConstants(turretSimulationConstants)
+		return new TalonFXArmBuilder().withSimulationConstants(turretSimulationConstants)
 			.withInverted(IS_INVERTED)
 			.withFeedbackConfigs(FEEDBACK_CONFIGS)
 			.withStatorCurrentLimit(CURRENT_LIMIT)

@@ -4,6 +4,7 @@ import com.ctre.phoenix6.configs.FeedbackConfigs;
 import frc.robot.IDs;
 import frc.robot.RobotConstants;
 import frc.robot.subsystems.roller.Roller;
+import frc.robot.subsystems.roller.RollerSimulationConstants;
 import frc.robot.subsystems.roller.TalonFXRollerBuilder;
 
 public class IntakeRollerConstants {
@@ -24,14 +25,11 @@ public class IntakeRollerConstants {
 	public static final double TIME_TO_INTAKE_WHILE_CLOSING_SECONDS = 0.5;
 
 	public static Roller createIntakeRollers() {
-		return TalonFXRollerBuilder.build(
-			RobotConstants.SUBSYSTEM_LOGPATH_PREFIX + "/IntakeRollers",
-			IDs.TalonFXIDs.INTAKE_ROLLERS,
-			IS_INVERTED,
-			FEEDBACK_CONFIGS,
-			CURRENT_LIMIT,
-			MOMENT_OF_INERTIA
-		);
+		return new TalonFXRollerBuilder().withInverted(IS_INVERTED)
+			.withStatorCurrentLimit(CURRENT_LIMIT)
+			.withFeedbackConfigs(FEEDBACK_CONFIGS)
+			.withSimulationConstants(new RollerSimulationConstants(MOMENT_OF_INERTIA, RollerSimulationConstants.RollerType.SIMPLE))
+			.buildRoller(RobotConstants.SUBSYSTEM_LOGPATH_PREFIX + "/IntakeRollers", IDs.TalonFXIDs.INTAKE_ROLLERS);
 	}
 
 }

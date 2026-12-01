@@ -72,21 +72,14 @@ public class FlywheelConstants {
 	public static final Rotation2d FLYWHEEL_ACCELERATION_THRESHOLD_FOR_SHOT = Rotation2d.fromRotations(-105);
 
 	public static VelocityRoller createFlyWheel() {
-		return new TalonFXRollerBuilder()
-				.withFeedbackConfigs(FEEDBACK_CONFIGS)
-				.withStatorCurrentLimit(CURRENT_LIMIT)
-				.withSupplyCurrentLimit(CURRENT_LIMIT)
-				.withTalonFXFollowerConfig(FOLLOWER_CONFIG)
-				.withSimulationConstants(new RollerSimulationConstants(MOMENT_OF_INERTIA, RollerSimulationConstants.RollerType.SIMPLE))
-				.withInverted(IS_MASTER_INVERTED)
-				.withSysIdRoutineConfig(SYSID)
+		return new TalonFXRollerBuilder().withFeedbackConfigs(FEEDBACK_CONFIGS)
+			.withStatorCurrentLimit(CURRENT_LIMIT)
+			.withSupplyCurrentLimit(CURRENT_LIMIT)
+			.withTalonFXFollowerConfig(FOLLOWER_CONFIG)
+			.withSimulationConstants(new RollerSimulationConstants(MOMENT_OF_INERTIA, RollerSimulationConstants.RollerType.SIMPLE))
+			.withInverted(IS_MASTER_INVERTED)
+			.withSysIdRoutineConfig(SYSID)
 			.buildVelocityRoller(LOG_PATH, IDs.TalonFXIDs.FLYWHEEL, REAL_SLOT, SIMULATION_SLOT);
-
-
-			SYSID,
-
-			true
-		);
 	}
 
 }

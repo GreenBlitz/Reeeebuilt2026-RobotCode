@@ -7,7 +7,6 @@ import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
 import frc.robot.IDs;
 import frc.robot.RobotConstants;
-import frc.robot.hardware.phoenix6.motors.TalonFXFollowerConfig;
 import frc.robot.subsystems.arm.Arm;
 import frc.robot.subsystems.arm.ArmSimulationConstants;
 import frc.robot.subsystems.arm.Arm;
@@ -77,8 +76,7 @@ public class PivotConstants {
 			MOMENT_OF_INERTIA,
 			PIVOT_LENGTH_METERS
 		);
-		return new TalonFXArmBuilder()
-			.withSlotsConfig(REAL_SLOT, SIMULATION_SLOT)
+		return new TalonFXArmBuilder().withSlotsConfig(REAL_SLOT, SIMULATION_SLOT)
 			.withReverseSoftwareLimit(BACKWARD_SOFTWARE_LIMIT)
 			.withForwardSoftwareLimit(FORWARD_SOFTWARE_LIMIT)
 			.withSimulationConstants(pivotSimConstant)
