@@ -8,7 +8,7 @@ import frc.robot.subsystems.arm.VelocityPositionArm;
 import frc.robot.subsystems.constants.flywheel.FlywheelConstants;
 import frc.robot.subsystems.constants.hood.HoodConstants;
 import frc.robot.subsystems.constants.turret.TurretConstants;
-import frc.robot.subsystems.flywheel.FlyWheel;
+import frc.robot.subsystems.roller.VelocityRoller;
 import frc.utils.time.TimeUtil;
 import org.littletonrobotics.junction.Logger;
 
@@ -18,7 +18,7 @@ public class ShooterStateHandler {
 
 	private final VelocityPositionArm turret;
 	private final Arm hood;
-	private final FlyWheel flyWheel;
+	private final VelocityRoller flyWheel;
 	private final Supplier<ShootingParams> shootingParamsSupplier;
 	private final String logPath;
 	private boolean hasHoodBeenReset;
@@ -29,7 +29,7 @@ public class ShooterStateHandler {
 	public ShooterStateHandler(
 		VelocityPositionArm turret,
 		Arm hood,
-		FlyWheel flyWheel,
+		VelocityRoller flyWheel,
 		Supplier<ShootingParams> shootingParamsSupplier,
 		String logPath
 	) {
@@ -67,7 +67,7 @@ public class ShooterStateHandler {
 		return new ParallelCommandGroup(
 			turret.getCommandsBuilder().stayInPlace(),
 			hood.getCommandsBuilder().stayInPlace(),
-			flyWheel.getCommandBuilder().stop()
+			flyWheel.getCommandsBuilder().stop()
 		);
 	}
 
@@ -83,7 +83,7 @@ public class ShooterStateHandler {
 				"Safe move to position"
 			),
 			hood.getCommandsBuilder().setTargetPosition(() -> shootingParamsSupplier.get().targetHoodPosition()),
-			flyWheel.getCommandBuilder().setTargetVelocity(ShooterConstants.DEFAULT_FLYWHEEL_ROTATIONS_PER_SECOND)
+			flyWheel.getCommandsBuilder().setVelocity(ShooterConstants.DEFAULT_FLYWHEEL_ROTATIONS_PER_SECOND)
 		);
 	}
 
@@ -99,7 +99,7 @@ public class ShooterStateHandler {
 				"Safe move to position"
 			),
 			hood.getCommandsBuilder().setTargetPosition(() -> shootingParamsSupplier.get().targetHoodPosition()),
-			flyWheel.getCommandBuilder().setVelocityAsSupplier(() -> shootingParamsSupplier.get().targetFlywheelVelocityRPS())
+			flyWheel.getCommandsBuilder().setVelocityAsSupplier(() -> shootingParamsSupplier.get().targetFlywheelVelocityRPS())
 		);
 	}
 
@@ -116,7 +116,7 @@ public class ShooterStateHandler {
 		return new ParallelCommandGroup(
 			turret.getCommandsBuilder().setTargetPosition(() -> ShootingCalculations.getShootingParams().targetTurretPosition()),
 			hood.getCommandsBuilder().setTargetPosition(() -> ShooterConstants.hoodCalibrationAngle.get()),
-			flyWheel.getCommandBuilder().setVelocityAsSupplier(() -> ShooterConstants.flywheelCalibrationRotations.get())
+			flyWheel.getCommandsBuilder().setVelocityAsSupplier(() -> ShooterConstants.flywheelCalibrationRotations.get())
 		);
 	}
 
@@ -145,9 +145,14 @@ public class ShooterStateHandler {
 	}
 
 	public boolean hasABallBeenShot() {
+		boolean hasBallBeenShot = flyWheel.getAcceleration().getRotations()
+			< FlywheelConstants.FLYWHEEL_ACCELERATION_THRESHOLD_FOR_SHOT.getRotations();
 		if (currentState == ShooterState.SHOOT || currentState == ShooterState.CALIBRATION) {
-			return flyWheel.getAcceleration().getRotations() < FlywheelConstants.FLYWHEEL_ACCELERATION_THRESHOLD_FOR_SHOT.getRotations();
+			Logger.recordOutput(logPath + "/HasBallBeenShot", hasBallBeenShot);
+			return hasBallBeenShot;
 		}
+
+		Logger.recordOutput(logPath + "/HasBallBeenShot", false);
 		return false;
 	}
 
