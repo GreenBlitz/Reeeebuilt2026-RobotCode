@@ -8,7 +8,7 @@ import java.util.function.Supplier;
 
 public class Phoenix6RequestBuilder {
 
-	public static Phoenix6VelocityPositionRequest buildVelocityPositionRequest(
+	public static Phoenix6VelocityPositionRequest buildPositionAndVelocityVoltageRequest(
 		PositionVoltage positionVoltage,
 		double defaultArbitraryFeedForward,
 		boolean enableFOC
@@ -19,6 +19,20 @@ public class Phoenix6RequestBuilder {
 			Rotation2d.fromRotations(positionVoltage.Velocity),
 			Rotation2d.fromRotations(positionVoltage.Position),
 			positionVoltage.withEnableFOC(enableFOC),
+			positionVoltage::withFeedForward,
+			defaultArbitraryFeedForward
+		);
+	}
+
+	public static Phoenix6FeedForwardRequest buildPositionVoltageRequest(
+		PositionVoltage positionVoltage,
+		double defaultArbitraryFeedForward,
+		boolean enableFOC
+	) {
+		return new Phoenix6FeedForwardRequest(
+			Rotation2d.fromRotations(positionVoltage.Position),
+			positionVoltage.withEnableFOC(enableFOC),
+			setPoint -> positionVoltage.withPosition(setPoint.getRotations()),
 			positionVoltage::withFeedForward,
 			defaultArbitraryFeedForward
 		);

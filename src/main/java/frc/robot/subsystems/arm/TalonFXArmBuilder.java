@@ -64,7 +64,7 @@ public class TalonFXArmBuilder {
 		Phoenix6Request<Double> voltageRequest = buildVoltageRequest();
 
 		Phoenix6FeedForwardRequest positionRequest = Phoenix6RequestBuilder
-			.buildVelocityPositionRequest(new PositionVoltage(signals.position().getLatestValue().getRotations()), arbitraryFeedForward, true);
+			.buildPositionVoltageRequest(new PositionVoltage(signals.position().getLatestValue().getRotations()), arbitraryFeedForward,true);
 
 		TalonFXConfiguration configuration = buildConfiguration(
 			feedbackConfigs,
@@ -234,7 +234,7 @@ public class TalonFXArmBuilder {
 
 		Phoenix6Request<Double> voltageRequest = buildVoltageRequest();
 
-		IFeedForwardRequest positionRequest = Phoenix6RequestBuilder.buildVelocityPositionRequest(new PositionVoltage(0), 0, true);
+		IFeedForwardRequest positionRequest = Phoenix6RequestBuilder.buildPositionAndVelocityVoltageRequest(new PositionVoltage(0), 0, true);
 
 		IRequest<Double> currentRequest = Phoenix6RequestBuilder.buildTorqueCurrentFOCRequest(new TorqueCurrentFOC(0));
 
@@ -285,8 +285,11 @@ public class TalonFXArmBuilder {
 
 		Phoenix6Request<Double> voltageRequest = buildVoltageRequest();
 
-		VelocityPositionRequest velocityPositionRequest = Phoenix6RequestBuilder
-			.buildVelocityPositionRequest(new PositionVoltage(signals.position().getLatestValue().getRotations()), arbitraryFeedForward, true);
+		VelocityPositionRequest velocityPositionRequest = Phoenix6RequestBuilder.buildPositionAndVelocityVoltageRequest(
+			new PositionVoltage(signals.position().getLatestValue().getRotations()),
+			arbitraryFeedForward,
+			true
+		);
 
 		TalonFXConfiguration configuration = buildConfiguration(
 			feedbackConfigs,
