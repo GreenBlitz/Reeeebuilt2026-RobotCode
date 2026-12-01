@@ -16,8 +16,8 @@ import java.util.function.Supplier;
 
 public class LimelightFilters {
 
-	public static final double DEFAULT_IN_FIELD_TOLERANCE_METERS = 0.1;
-	public static final Rotation2d DEFAULT_YAW_AT_ANGLE_TOLERANCE = Rotation2d.fromDegrees(10);
+	public static final double DEFAULT_IS_IN_FIELD_TOLERANCE_METERS = 0.1;
+	public static final Rotation2d DEFAULT_IS_YAW_AT_ANGLE_TOLERANCE = Rotation2d.fromDegrees(10);
 
 	public static Filter detectedObjectFilter(Limelight limelight) {
 		return Filter.nonFilteringFilter();

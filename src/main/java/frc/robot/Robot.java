@@ -215,8 +215,8 @@ public class Robot {
 					limelight,
 					timestamp -> poseEstimator.getEstimatedPoseAtTimestamp(timestamp).map(Pose2d::getRotation),
 					poseEstimator::isIMUOffsetCalibrated,
-					LimelightFilters.DEFAULT_IN_FIELD_TOLERANCE_METERS,
-					LimelightFilters.DEFAULT_YAW_AT_ANGLE_TOLERANCE
+					LimelightFilters.DEFAULT_IS_IN_FIELD_TOLERANCE_METERS,
+					LimelightFilters.DEFAULT_IS_YAW_AT_ANGLE_TOLERANCE
 				)
 			)
 		);
