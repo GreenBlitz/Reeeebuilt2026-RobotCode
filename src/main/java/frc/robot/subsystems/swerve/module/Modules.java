@@ -12,12 +12,10 @@ public class Modules {
 
 	private final Module[] modules;
 	private final String logPath;
-	private final double[] lastCycleLimitedTargetVelocities;
 
 	public Modules(String logPath, Module... modules) {
 		this.logPath = logPath + ModuleConstants.MODULES_LOG_PATH_ADDITION;
 		this.modules = modules;
-		this.lastCycleLimitedTargetVelocities = new double[modules.length];
 	}
 
 	public Module getModule(ModuleUtil.ModulePosition modulePosition) {
