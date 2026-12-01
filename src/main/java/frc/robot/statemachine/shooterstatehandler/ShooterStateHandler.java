@@ -39,7 +39,7 @@ public class ShooterStateHandler {
 		this.shootingParamsSupplier = shootingParamsSupplier;
 		this.currentState = ShooterState.STAY_IN_PLACE;
 		this.hasHoodBeenReset = Robot.ROBOT_TYPE.isSimulation();
-		this.hasTurretBeenReset = true;
+		this.hasTurretBeenReset = Robot.ROBOT_TYPE.isSimulation();
 		this.logPath = logPath + "/ShooterStateHandler";
 		this.resetStartTime = 0;
 	}
