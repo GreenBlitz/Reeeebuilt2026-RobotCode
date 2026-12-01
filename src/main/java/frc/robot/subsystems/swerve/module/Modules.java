@@ -1,11 +1,9 @@
 package frc.robot.subsystems.swerve.module;
 
-import edu.wpi.first.math.filter.SlewRateLimiter;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.kinematics.SwerveModulePosition;
 import edu.wpi.first.math.kinematics.SwerveModuleState;
-import frc.utils.time.TimeUtil;
 import org.littletonrobotics.junction.Logger;
 
 import java.util.Arrays;
@@ -89,19 +87,11 @@ public class Modules {
 		}
 	}
 
-	public void setTargetStates(SwerveModuleState[] moduleStates, boolean isClosedLoop, SlewRateLimiter slewRateLimiter) {
-		double[] targetLimitedAccelerationsMetersPerSecondSquared = new double[modules.length];
+	public void setTargetStates(SwerveModuleState[] moduleStates, boolean isClosedLoop) {
 		for (int i = 0; i < modules.length; i++) {
-			double limitedVelocityMetersPerSecond = slewRateLimiter.calculate(moduleStates[i].speedMetersPerSecond);
-			moduleStates[i].speedMetersPerSecond = limitedVelocityMetersPerSecond;
-			targetLimitedAccelerationsMetersPerSecondSquared[i] = (limitedVelocityMetersPerSecond - lastCycleLimitedTargetVelocities[i])
-				/ TimeUtil.DEFAULT_CYCLE_TIME_SECONDS;
-			lastCycleLimitedTargetVelocities[i] = limitedVelocityMetersPerSecond;
 			modules[i].setTargetState(moduleStates[i], isClosedLoop);
 		}
-		Logger.recordOutput(logPath + "/TargetAccelerationMetersPerSecondsSquared", targetLimitedAccelerationsMetersPerSecondSquared);
 	}
-
 
 	public Translation2d[] getModulePositionsFromCenterMeters() {
 		return Arrays.stream(modules).map(Module::getPositionFromCenterMeters).toArray(Translation2d[]::new);
