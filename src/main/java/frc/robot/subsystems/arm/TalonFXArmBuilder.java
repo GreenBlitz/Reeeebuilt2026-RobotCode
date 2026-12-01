@@ -64,7 +64,7 @@ public class TalonFXArmBuilder {
 		Phoenix6Request<Double> voltageRequest = buildVoltageRequest();
 
 		Phoenix6FeedForwardRequest positionRequest = Phoenix6RequestBuilder
-			.buildPositionVoltageRequest(new PositionVoltage(signals.position().getLatestValue().getRotations()), arbitraryFeedForward,true);
+			.buildPositionVoltageRequest(new PositionVoltage(signals.position().getLatestValue().getRotations()), arbitraryFeedForward, true);
 
 		TalonFXConfiguration configuration = buildConfiguration(
 			feedbackConfigs,
