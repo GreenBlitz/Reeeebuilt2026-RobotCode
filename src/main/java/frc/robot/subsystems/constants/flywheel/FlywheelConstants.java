@@ -19,8 +19,8 @@ public class FlywheelConstants {
 
 	public static final String LOG_PATH = RobotConstants.SUBSYSTEM_LOGPATH_PREFIX + "/FlyWheel";
 
-	public final static boolean IS_MASTER_INVERTED = false;
-	public final static boolean IS_FOLLOWER_INVERTED = true;
+	public static final boolean IS_MASTER_INVERTED = false;
+	public static final boolean IS_FOLLOWER_INVERTED = true;
 
 	public final static SysIdRoutine.Config SYSID = new SysIdRoutine.Config(
 		Units.Volts.of(1).per(Units.Second),
