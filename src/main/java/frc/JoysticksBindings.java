@@ -99,7 +99,7 @@ public class JoysticksBindings {
 		usedJoystick.A.onTrue(driveActionChooser(robot));
 
 		// Shoot & Pass...
-		usedJoystick.X.onTrue(
+		usedJoystick.R1.onTrue(
 			robot.getRobotCommander()
 				.driveWithChangingState(RobotState.PRE_SCORE, robot.getRobotCommander().scoreSequence(), () -> getScoringState(usedJoystick))
 		);
