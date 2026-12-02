@@ -146,7 +146,6 @@ public class RobotManager extends LoggedRobot {
 		robot.periodic();
 		AlertManager.reportAlerts();
 		logElasticRelatedInfo();
-		Logger.recordOutput("aaaaaa", TimeUtil.getCurrentTimeSeconds());
 	}
 
 	private void updateTimeRelatedData() {
