@@ -59,14 +59,15 @@ public class JoysticksBindings {
 			chassisDriverInputs.yPower = MAIN_JOYSTICK.getAxisValue(Axis.LEFT_X);
 			chassisDriverInputs.rotationalPower = MAIN_JOYSTICK.getAxisValue(Axis.RIGHT_X);
 		} else if (THIRD_JOYSTICK.isConnected()) {
-			chassisDriverInputs.xPower = THIRD_JOYSTICK.getAxisValue(Axis.LEFT_Y);
-			chassisDriverInputs.yPower = THIRD_JOYSTICK.getAxisValue(Axis.LEFT_X);
-			chassisDriverInputs.rotationalPower = THIRD_JOYSTICK.getAxisValue(Axis.RIGHT_X);
+			chassisDriverInputs.xPower = 0;
+			chassisDriverInputs.yPower = 0;
+			chassisDriverInputs.rotationalPower = 0;
 		} else {
 			chassisDriverInputs.xPower = 0;
 			chassisDriverInputs.yPower = 0;
 			chassisDriverInputs.rotationalPower = 0;
 		}
+		//3.43
 	}
 
 	public static SwerveState getScoringState(SmartJoystick joystick) {
@@ -99,7 +100,7 @@ public class JoysticksBindings {
 		usedJoystick.A.onTrue(driveActionChooser(robot));
 
 		// Shoot & Pass...
-		usedJoystick.R1.onTrue(
+		usedJoystick.X.onTrue(
 			robot.getRobotCommander()
 				.driveWithChangingState(RobotState.PRE_SCORE, robot.getRobotCommander().scoreSequence(), () -> getScoringState(usedJoystick))
 		);
@@ -124,8 +125,6 @@ public class JoysticksBindings {
 		usedJoystick.B.onTrue(robot.getRobotCommander().driveWith(RobotState.OUTTAKE));
 		usedJoystick.Y.onTrue(robot.getRobotCommander().getIntakeStateHandler().setState(IntakeState.OUTTAKE));
 		usedJoystick.POV_DOWN.onTrue(robot.getRobotCommander().driveWith(RobotState.CONVEYOR_OUTTAKE));
-		usedJoystick.X.onTrue(new InstantCommand(() -> robot.getRobotCommander().setIsInDefenceMode(true)));
-		usedJoystick.X.onFalse(new InstantCommand(() -> robot.getRobotCommander().setIsInDefenceMode(false)));
 	}
 
 	private static void secondJoystickButtons(Robot robot) {

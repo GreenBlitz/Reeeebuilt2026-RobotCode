@@ -225,14 +225,16 @@ public class ShootingCalculations {
 
 	static {
 		HOOD_SCORING_INTERPOLATION_MAP.put(0.0, Rotation2d.fromDegrees(27.6));
-		HOOD_SCORING_INTERPOLATION_MAP.put(1.19, Rotation2d.fromDegrees(27.6));
-		HOOD_SCORING_INTERPOLATION_MAP.put(2.02, Rotation2d.fromDegrees(34));
-		HOOD_SCORING_INTERPOLATION_MAP.put(7.0, Rotation2d.fromDegrees(50));
+		HOOD_SCORING_INTERPOLATION_MAP.put(1.5, Rotation2d.fromDegrees(27));
+		HOOD_SCORING_INTERPOLATION_MAP.put(3.43, Rotation2d.fromDegrees(43));
+		HOOD_SCORING_INTERPOLATION_MAP.put(4.5, Rotation2d.fromDegrees(43));
+		HOOD_SCORING_INTERPOLATION_MAP.put(7.13, Rotation2d.fromDegrees(54.9));
 
 		FLYWHEEL_SCORING_INTERPOLATION_MAP.put(0.0, Rotation2d.fromDegrees(-2000.0));
-		FLYWHEEL_SCORING_INTERPOLATION_MAP.put(1.19, Rotation2d.fromDegrees(16800));
-		FLYWHEEL_SCORING_INTERPOLATION_MAP.put(2.02, Rotation2d.fromDegrees(17000));
-		FLYWHEEL_SCORING_INTERPOLATION_MAP.put(7.0, Rotation2d.fromDegrees(26500));
+		FLYWHEEL_SCORING_INTERPOLATION_MAP.put(1.5, Rotation2d.fromDegrees(16750));
+		FLYWHEEL_SCORING_INTERPOLATION_MAP.put(3.43, Rotation2d.fromDegrees(20500));
+		FLYWHEEL_SCORING_INTERPOLATION_MAP.put(4.5, Rotation2d.fromDegrees(21700));
+		FLYWHEEL_SCORING_INTERPOLATION_MAP.put(7.13, Rotation2d.fromDegrees(28550));
 
 		HOOD_PASSING_INTERPOLATION_MAP.put(0.0, Rotation2d.fromDegrees(54));
 		HOOD_PASSING_INTERPOLATION_MAP.put(8.5, Rotation2d.fromDegrees(54.5));
@@ -277,7 +279,7 @@ public class ShootingCalculations {
 	}
 
 	public static void updateShootingParams(Pose2d robotPose, ChassisSpeeds speedsFieldRelative, Rotation2d imuYawAngularVelocity) {
-		if (ShootingChecks.isInAllianceZone(robotPose.getTranslation())) {
+		if (true) {
 			shootingParams = calculateScoringParams(robotPose, speedsFieldRelative, imuYawAngularVelocity);
 		} else {
 			shootingParams = calculatePassingParams(robotPose, speedsFieldRelative, imuYawAngularVelocity);
