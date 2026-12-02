@@ -168,6 +168,7 @@ public class ShooterStateHandler {
 
 	public void setUpResetting() {
 		resetStartTime = TimeUtil.getCurrentTimeSeconds();
+		Logger.recordOutput(logPath + "/ResetStartTime", resetStartTime);
 	}
 
 }
