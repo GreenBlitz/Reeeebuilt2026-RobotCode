@@ -138,7 +138,6 @@ public class ShooterStateHandler {
 		}
 
 		Logger.recordOutput(logPath + "/HasHoodBeenReset", hasHoodBeenReset);
-		Logger.recordOutput(logPath + "/resetTime", resetStartTime);
 		Logger.recordOutput(logPath + "/HasTurretBeenReset", hasTurretBeenReset);
 		Logger.recordOutput(logPath + "/CurrentState", currentState);
 	}
