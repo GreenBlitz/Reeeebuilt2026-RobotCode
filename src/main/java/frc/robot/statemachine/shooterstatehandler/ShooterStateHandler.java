@@ -104,9 +104,7 @@ public class ShooterStateHandler {
 	}
 
 	private Command resetSubsystems() {
-		return new ParallelCommandGroup(new InstantCommand(() -> {
-			resetStartTime = TimeUtil.getCurrentTimeSeconds();
-		}),
+		return new ParallelCommandGroup(
 			hood.getCommandsBuilder().setVoltageWithoutLimit(HoodConstants.RESET_HOOD_VOLTAGE, () -> hasHoodBeenReset()),
 			turret.getCommandsBuilder().setVoltageWithoutLimit(TurretConstants.RESET_TURRET_VOLTAGE, () -> hasTurretBeenReset())
 		);
