@@ -85,6 +85,7 @@ public class RobotManager extends LoggedRobot {
 			BrakeStateManager.setBrakeMode(BrakeMode.BRAKE);
 		}
 		robot.getLimelights().forEach(limelight -> limelight.setThrottleState(false));
+		robot.getRobotCommander().getShooterStateHandler().setUpResetting();
 	}
 
 	@Override
