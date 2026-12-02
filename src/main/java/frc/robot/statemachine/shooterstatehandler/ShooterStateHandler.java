@@ -168,4 +168,8 @@ public class ShooterStateHandler {
 		return hasTurretBeenReset && hasHoodBeenReset;
 	}
 
+	public void setUpResetting(){
+		resetStartTime = TimeUtil.getCurrentTimeSeconds();
+	}
+
 }

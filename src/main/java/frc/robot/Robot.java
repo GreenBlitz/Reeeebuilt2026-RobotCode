@@ -60,6 +60,7 @@ import frc.utils.auto.PathPlannerAutoWrapper;
 import frc.utils.battery.BatteryUtil;
 import frc.utils.brakestate.BrakeMode;
 import frc.utils.brakestate.BrakeStateManager;
+import frc.utils.driverstation.DriverStationUtil;
 import frc.utils.time.TimeUtil;
 import org.littletonrobotics.junction.Logger;
 
@@ -232,6 +233,9 @@ public class Robot {
 
 		new Trigger(DriverStation::isTeleopEnabled)
 			.onTrue(robotCommander.setState(RobotState.RESET_SUBSYSTEMS).withInterruptBehavior(Command.InterruptionBehavior.kCancelIncoming));
+
+		new Trigger(DriverStation::isTeleopEnabled)
+				.onTrue(new InstantCommand(() -> robotCommander.getShooterStateHandler().setUpResetting()));
 
 		ballCounterIncludingPassing = 0;
 		ballCounterWithoutPassing = 0;
