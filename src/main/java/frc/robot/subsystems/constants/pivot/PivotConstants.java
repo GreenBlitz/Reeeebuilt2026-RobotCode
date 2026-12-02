@@ -28,7 +28,7 @@ public class PivotConstants {
 		FEEDBACK_CONFIGS.RotorToSensorRatio = 1;
 		FEEDBACK_CONFIGS.SensorToMechanismRatio = 81 + 2.0 / 3.0;
 
-		REAL_SLOT.kP = 60;
+		REAL_SLOT.kP = 65;
 		REAL_SLOT.kI = 0;
 		REAL_SLOT.kD = 0;
 		REAL_SLOT.kS = 0.05;
