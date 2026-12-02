@@ -234,7 +234,8 @@ public class Robot {
 		new Trigger(DriverStation::isTeleopEnabled)
 			.onTrue(robotCommander.setState(RobotState.RESET_SUBSYSTEMS).withInterruptBehavior(Command.InterruptionBehavior.kCancelIncoming));
 
-		new Trigger(DriverStation::isTeleopEnabled).onTrue(new DeferredCommand(() -> new InstantCommand(() ->robotCommander.getShooterStateHandler().setUpResetting()), Set.of()));
+		new Trigger(DriverStation::isTeleopEnabled)
+			.onTrue(new DeferredCommand(() -> new InstantCommand(() -> robotCommander.getShooterStateHandler().setUpResetting()), Set.of()));
 
 		ballCounterIncludingPassing = 0;
 		ballCounterWithoutPassing = 0;
