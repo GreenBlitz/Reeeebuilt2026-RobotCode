@@ -78,8 +78,7 @@ public class PivotConstants {
 			MOMENT_OF_INERTIA,
 			PIVOT_LENGTH_METERS
 		);
-		return new TalonFXArmBuilder()
-			.withInverted(!IS_INVERTED)
+		return new TalonFXArmBuilder().withInverted(!IS_INVERTED)
 			.withTalonFXFollowerConfig(TALON_FX_FOLLOWER_CONFIG)
 			.withSysIdRoutineConfig(SYS_ID_ROUTINE)
 			.withFeedbackConfigs(FEEDBACK_CONFIGS)

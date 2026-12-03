@@ -54,8 +54,7 @@ public class MagazineConstant {
 	public static final double MOMENT_OF_INERTIA = 0.001;
 
 	public static VelocityRoller createMagazine() {
-		return new TalonFXRollerBuilder()
-			.withInverted(IS_INVERTED)
+		return new TalonFXRollerBuilder().withInverted(IS_INVERTED)
 			.withFeedbackConfigs(FEEDBACK_CONFIGS)
 			.withTalonFXFollowerConfig(new TalonFXFollowerConfig())
 			.withSysIdRoutineConfig(new SysIdRoutine.Config())

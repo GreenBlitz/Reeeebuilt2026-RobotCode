@@ -78,8 +78,7 @@ public class TurretConstants {
 			MOMENT_OF_INERTIA,
 			TURRET_RADIUS
 		);
-		return new TalonFXArmBuilder()
-			.withInverted(!IS_INVERTED)
+		return new TalonFXArmBuilder().withInverted(!IS_INVERTED)
 			.withTalonFXFollowerConfig(TALON_FX_FOLLOWER_CONFIG)
 			.withSysIdRoutineConfig(SYS_ID_ROUTINE_CONFIG)
 			.withFeedbackConfigs(FEEDBACK_CONFIGS)

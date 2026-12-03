@@ -18,8 +18,7 @@ public class UpperRollerConstants {
 	public final static double MOMENT_OF_INERTIA = 0.0001;
 
 	public static Roller createUpperRoller() {
-		return new TalonFXRollerBuilder()
-			.withInverted(IS_INVERTED)
+		return new TalonFXRollerBuilder().withInverted(IS_INVERTED)
 			.withFeedbackConfigs(FEEDBACK_CONFIGS)
 			.withSupplyCurrentLimit(CURRENT_LIMIT)
 			.withSimulationConstants(new RollerSimulationConstants(MOMENT_OF_INERTIA, RollerSimulationConstants.RollerType.SIMPLE))

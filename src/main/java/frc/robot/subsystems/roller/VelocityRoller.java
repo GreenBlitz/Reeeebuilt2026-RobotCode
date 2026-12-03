@@ -53,7 +53,8 @@ public class VelocityRoller extends Roller {
 		double dt = TimeUtil.getLatestCycleTimeSeconds();
 		Angle2d velocity = getVelocity();
 		Angle2d dv = velocity.minus(previousVelocity);
-		if (dt > 0) acceleration = dv.div(dt);
+		if (dt > 0)
+			acceleration = dv.div(dt);
 		Logger.recordOutput(getLogPath() + "/dv", dv);
 		Logger.recordOutput(getLogPath() + "/acceleration", acceleration.getRotations());
 		previousVelocity = velocity;

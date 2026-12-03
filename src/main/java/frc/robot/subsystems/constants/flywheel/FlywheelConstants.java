@@ -72,8 +72,7 @@ public class FlywheelConstants {
 	public static final Angle2d FLYWHEEL_ACCELERATION_THRESHOLD_FOR_SHOT = Angle2d.fromRotations(-105);
 
 	public static VelocityRoller createFlyWheel() {
-		return new TalonFXRollerBuilder()
-			.withInverted(IS_MASTER_INVERTED)
+		return new TalonFXRollerBuilder().withInverted(IS_MASTER_INVERTED)
 			.withFeedbackConfigs(FEEDBACK_CONFIGS)
 			.withTalonFXFollowerConfig(FOLLOWER_CONFIG)
 			.withSysIdRoutineConfig(SYSID)

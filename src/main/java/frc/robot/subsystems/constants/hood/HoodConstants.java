@@ -67,8 +67,7 @@ public class HoodConstants {
 			MOMENT_OF_INERTIA,
 			HOOD_LENGTH_METERS
 		);
-		return new TalonFXArmBuilder()
-			.withInverted(!IS_INVERTED)
+		return new TalonFXArmBuilder().withInverted(!IS_INVERTED)
 			.withTalonFXFollowerConfig(new TalonFXFollowerConfig())
 			.withSysIdRoutineConfig(SYSID_ROUTINE_CONFIG)
 			.withFeedbackConfigs(FEEDBACK_CONFIGS)

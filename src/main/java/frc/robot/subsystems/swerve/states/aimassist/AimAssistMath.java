@@ -129,8 +129,7 @@ public class AimAssistMath {
 		Angle2d pidOutputVelocityPerSecond = Angle2d
 			.fromDegrees(swerveConstants.wraplessRotationDegreesPIDController().calculate(0, errorDegrees));
 
-		Angle2d clampedAngularVelocityPerSecond = ToleranceMath
-			.clamp(pidOutputVelocityPerSecond, swerveConstants.maxAngularVelocityPerSecond());
+		Angle2d clampedAngularVelocityPerSecond = ToleranceMath.clamp(pidOutputVelocityPerSecond, swerveConstants.maxAngularVelocityPerSecond());
 
 		return new ChassisSpeeds(speeds.vxMetersPerSecond, speeds.vyMetersPerSecond, clampedAngularVelocityPerSecond.getRadians());
 	}

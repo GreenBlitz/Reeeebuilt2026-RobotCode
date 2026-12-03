@@ -25,8 +25,7 @@ public class IntakeRollerConstants {
 	public static final double TIME_TO_INTAKE_WHILE_CLOSING_SECONDS = 0.5;
 
 	public static Roller createIntakeRollers() {
-		return new TalonFXRollerBuilder()
-			.withInverted(IS_INVERTED)
+		return new TalonFXRollerBuilder().withInverted(IS_INVERTED)
 			.withFeedbackConfigs(FEEDBACK_CONFIGS)
 			.withSupplyCurrentLimit(CURRENT_LIMIT)
 			.withSimulationConstants(new RollerSimulationConstants(MOMENT_OF_INERTIA, RollerSimulationConstants.RollerType.SIMPLE))
