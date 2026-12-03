@@ -27,12 +27,11 @@ import frc.robot.statemachine.RobotCommander;
 import frc.robot.statemachine.RobotState;
 import frc.robot.statemachine.ShootingCalculations;
 import frc.robot.statemachine.intakestatehandler.IntakeState;
-import frc.robot.subsystems.arm.CurrentControlArm;
+import frc.robot.subsystems.arm.Arm;
 import frc.robot.subsystems.arm.VelocityPositionArm;
 import frc.robot.poseestimator.IPoseEstimator;
 import frc.robot.poseestimator.WPILibPoseEstimator.WPILibPoseEstimatorConstants;
 import frc.robot.poseestimator.WPILibPoseEstimator.WPILibPoseEstimatorWrapper;
-import frc.robot.subsystems.arm.Arm;
 import frc.robot.subsystems.constants.conveyor.ConveyorConstants;
 import frc.robot.subsystems.constants.flywheel.FlywheelConstants;
 import frc.robot.subsystems.constants.pivot.PivotConstants;
@@ -56,6 +55,7 @@ import frc.utils.auto.AutonomousChooser;
 import frc.robot.subsystems.swerve.factories.modules.drive.KrakenX60DriveBuilder;
 import frc.robot.subsystems.swerve.module.ModuleUtil;
 import frc.robot.vision.cameras.limelight.LimelightPipeline;
+import frc.utils.angle2d.Angle2d;
 import frc.utils.auto.PathPlannerAutoWrapper;
 import frc.utils.battery.BatteryUtil;
 import frc.utils.brakestate.BrakeMode;
@@ -79,7 +79,7 @@ public class Robot {
 	private final VelocityPositionArm turret;
 	private final Arm hood;
 
-	private final CurrentControlArm pivot;
+	private final Arm pivot;
 	private final Roller intakeRoller;
 
 	private final VelocityRoller magazine;
@@ -209,21 +209,23 @@ public class Robot {
 				)
 			)
 		);
-		limelights.forEach(
-			limelight -> limelight.setMT1PoseFilter(
-				LimelightFilters.megaTag1Filter(
-					limelight,
-					timestamp -> poseEstimator.getEstimatedPoseAtTimestamp(timestamp).map(Pose2d::getRotation),
-					poseEstimator::isIMUOffsetCalibrated,
-					LimelightFilters.DEFAULT_IS_IN_FIELD_TOLERANCE_METERS,
-					LimelightFilters.DEFAULT_IS_YAW_AT_ANGLE_TOLERANCE
+		limelights
+			.forEach(
+				limelight -> limelight.setMT1PoseFilter(
+					LimelightFilters.megaTag1Filter(
+						limelight,
+						timestamp -> poseEstimator.getEstimatedPoseAtTimestamp(timestamp)
+							.map(pose -> Angle2d.fromRotation2d(pose.getRotation())),
+						poseEstimator::isIMUOffsetCalibrated,
+						LimelightFilters.DEFAULT_IN_FIELD_TOLERANCE_METERS,
+						LimelightFilters.DEFAULT_YAW_AT_ANGLE_TOLERANCE
+					)
 				)
-			)
-		);
+			);
 
 		robotCommander = new RobotCommander("StateMachine", this);
 
-		swerve.setHeadingSupplier(() -> poseEstimator.getEstimatedPose().getRotation());
+		swerve.setHeadingSupplier(() -> Angle2d.fromRotation2d(poseEstimator.getEstimatedPose().getRotation()));
 		swerve.getStateHandler().setIsTurretMoveLegalSupplier(() -> isTurretMoveLegal());
 		swerve.getStateHandler().setRobotPoseSupplier(() -> poseEstimator.getEstimatedPose());
 		swerve.getStateHandler().setTurretAngleSupplier(() -> turret.getPosition());
@@ -325,7 +327,7 @@ public class Robot {
 
 		poseEstimator.log();
 		ShootingCalculations
-			.updateShootingParams(poseEstimator.getEstimatedPose(), swerve.getFieldRelativeVelocity(), imu.getLatestAngularVelocity()[2]);
+			.updateShootingParams(poseEstimator.getEstimatedPose(), swerve.getFieldRelativeVelocity(), imu.getLatestAngularVelocities().getYaw());
 
 		Logger.recordOutput("lastBallThrownTimestamp", lastBallThrownTimestamp.get());
 		Logger.recordOutput(
@@ -366,7 +368,7 @@ public class Robot {
 		return hood;
 	}
 
-	public CurrentControlArm getPivot() {
+	public Arm getPivot() {
 		return pivot;
 	}
 

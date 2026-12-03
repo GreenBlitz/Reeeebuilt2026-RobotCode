@@ -1,33 +1,27 @@
 package frc.robot.subsystems.roller;
 
-import edu.wpi.first.math.geometry.Rotation2d;
-import frc.robot.hardware.interfaces.IRequest;
-import frc.robot.hardware.interfaces.InputSignal;
-import frc.robot.hardware.interfaces.ControllableMotor;
+import frc.constants.MathConstants;
 import frc.utils.time.TimeUtil;
+import frc.utils.angle2d.Angle2d;
+import frc.robot.hardware.interfaces.IRequest;
+import frc.robot.hardware.interfaces.ControllableMotor;
 import org.littletonrobotics.junction.Logger;
 
 public class VelocityRoller extends Roller {
 
-	private final InputSignal<Rotation2d> velocitySignal;
-	private final IRequest<Rotation2d> velocityRequest;
+	private Angle2d acceleration = new Angle2d();
+	private Angle2d previousVelocity = new Angle2d();
+	private final IRequest<Angle2d> velocityRequest;
 	private final VelocityRollerCommandsBuilder commandsBuilder;
-
-	private Rotation2d acceleration = Rotation2d.kZero;
-	private Rotation2d previousVelocity = Rotation2d.kZero;
 
 	public VelocityRoller(
 		String logPath,
 		ControllableMotor motor,
-		InputSignal<Double> voltageSignal,
-		InputSignal<Double> currentSignal,
-		InputSignal<Rotation2d> positionSignal,
-		InputSignal<Rotation2d> velocitySignal,
+		RollerSignals signals,
 		IRequest<Double> voltageRequest,
-		IRequest<Rotation2d> velocityRequest
+		IRequest<Angle2d> velocityRequest
 	) {
-		super(logPath, motor, voltageSignal, currentSignal, positionSignal, velocitySignal, voltageRequest);
-		this.velocitySignal = velocitySignal;
+		super(logPath, motor, signals, voltageRequest);
 		this.velocityRequest = velocityRequest;
 		this.commandsBuilder = new VelocityRollerCommandsBuilder(this);
 		setDefaultCommand(commandsBuilder.stop());
@@ -38,43 +32,31 @@ public class VelocityRoller extends Roller {
 		return commandsBuilder;
 	}
 
-	public Rotation2d getVelocity() {
-		return velocitySignal.getLatestValue();
-	}
-
-	public void setVelocity(Rotation2d targetVelocity) {
+	public void setVelocity(Angle2d targetVelocity) {
 		motor.applyRequest(velocityRequest.withSetPoint(targetVelocity));
-	}
-
-	public Rotation2d getAcceleration() {
-		return acceleration;
 	}
 
 	@Override
 	public void stop() {
 		super.stop();
-		velocityRequest.withSetPoint(Rotation2d.kZero);
+		velocityRequest.withSetPoint(MathConstants.ZERO_DEGREES);
+	}
+
+	public Angle2d getAcceleration() {
+		return acceleration;
 	}
 
 	@Override
 	public void update() {
 		super.update();
 		Logger.recordOutput(getLogPath() + "/TargetVelocity", velocityRequest.getSetPoint());
-
 		double dt = TimeUtil.getLatestCycleTimeSeconds();
-
-		double previousVelocityRotations = previousVelocity.getRotations();
-		Rotation2d dv = Rotation2d.fromRotations(velocitySignal.getLatestValue().getRotations() - previousVelocityRotations);
-
-		if (dt > 0) {
-			acceleration = Rotation2d.fromRotations(dv.getRotations() / dt);
-		}
-
+		Angle2d velocity = getVelocity();
+		Angle2d dv = velocity.minus(previousVelocity);
+		if (dt > 0) acceleration = dv.div(dt);
 		Logger.recordOutput(getLogPath() + "/dv", dv);
 		Logger.recordOutput(getLogPath() + "/acceleration", acceleration.getRotations());
-
-		previousVelocity = velocitySignal.getLatestValue();
-		motor.updateInputs(velocitySignal);
+		previousVelocity = velocity;
 	}
 
 }

@@ -5,6 +5,7 @@ import frc.robot.IDs;
 import frc.robot.RobotConstants;
 import frc.robot.subsystems.roller.Roller;
 import frc.robot.subsystems.roller.TalonFXRollerBuilder;
+import frc.robot.subsystems.roller.RollerSimulationConstants;
 
 public class ConveyorConstants {
 
@@ -22,7 +23,12 @@ public class ConveyorConstants {
 	public final static double MOMENT_OF_INERTIA = 0.0001;
 
 	public static Roller createConveyor() {
-		return TalonFXRollerBuilder.build(LOG_PATH, IDs.TalonFXIDs.CONVEYOR, IS_INVERTED, FEEDBACK_CONFIGS, CURRENT_LIMIT, MOMENT_OF_INERTIA);
+		return new TalonFXRollerBuilder()
+			.withInverted(IS_INVERTED)
+			.withFeedbackConfigs(FEEDBACK_CONFIGS)
+			.withSupplyCurrentLimit(CURRENT_LIMIT)
+			.withSimulationConstants(new RollerSimulationConstants(MOMENT_OF_INERTIA, RollerSimulationConstants.RollerType.SIMPLE))
+			.buildRoller(LOG_PATH, IDs.TalonFXIDs.CONVEYOR);
 	}
 
 }

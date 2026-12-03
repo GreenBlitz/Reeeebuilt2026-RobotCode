@@ -6,13 +6,14 @@ import com.ctre.phoenix6.configs.FeedbackConfigs;
 import com.ctre.phoenix6.configs.Slot0Configs;
 import com.ctre.phoenix6.signals.InvertedValue;
 import com.ctre.phoenix6.signals.MotorAlignmentValue;
-import edu.wpi.first.math.geometry.Rotation2d;
+import frc.utils.angle2d.Angle2d;
 import edu.wpi.first.units.Units;
 import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
 import frc.robot.IDs;
 import frc.robot.RobotConstants;
 import frc.robot.hardware.phoenix6.motors.TalonFXFollowerConfig;
 import frc.robot.subsystems.roller.TalonFXRollerBuilder;
+import frc.robot.subsystems.roller.RollerSimulationConstants;
 import frc.robot.subsystems.roller.VelocityRoller;
 
 public class FlywheelConstants {
@@ -68,22 +69,17 @@ public class FlywheelConstants {
 	public static final double MOMENT_OF_INERTIA = 0.01;
 	public static final int CURRENT_LIMIT = 80;
 
-	public static final Rotation2d FLYWHEEL_ACCELERATION_THRESHOLD_FOR_SHOT = Rotation2d.fromRotations(-105);
+	public static final Angle2d FLYWHEEL_ACCELERATION_THRESHOLD_FOR_SHOT = Angle2d.fromRotations(-105);
 
 	public static VelocityRoller createFlyWheel() {
-		return TalonFXRollerBuilder.buildVelocityRoller(
-			LOG_PATH,
-			IDs.TalonFXIDs.FLYWHEEL,
-			REAL_SLOT,
-			SIMULATION_SLOT,
-			FEEDBACK_CONFIGS,
-			FOLLOWER_CONFIG,
-			SYSID,
-			CURRENT_LIMIT,
-			MOMENT_OF_INERTIA,
-			IS_MASTER_INVERTED,
-			true
-		);
+		return new TalonFXRollerBuilder()
+			.withInverted(IS_MASTER_INVERTED)
+			.withFeedbackConfigs(FEEDBACK_CONFIGS)
+			.withTalonFXFollowerConfig(FOLLOWER_CONFIG)
+			.withSysIdRoutineConfig(SYSID)
+			.withSupplyCurrentLimit(CURRENT_LIMIT)
+			.withSimulationConstants(new RollerSimulationConstants(MOMENT_OF_INERTIA, RollerSimulationConstants.RollerType.FLYWHEEL))
+			.buildVelocityRoller(LOG_PATH, IDs.TalonFXIDs.FLYWHEEL, REAL_SLOT, SIMULATION_SLOT);
 	}
 
 }
