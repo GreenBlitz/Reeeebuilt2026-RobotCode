@@ -76,6 +76,7 @@ public class TurretConstants {
 			.withInverted(IS_INVERTED)
 			.withFeedbackConfigs(FEEDBACK_CONFIGS)
 			.withStatorCurrentLimit(CURRENT_LIMIT)
+			.withSupplyCurrentLimit(CURRENT_LIMIT)
 			.withSlotsConfig(REAL_SLOTS_CONFIG, SIMULATION_SLOTS_CONFIG)
 			.withForwardSoftwareLimit(FORWARD_SOFTWARE_LIMIT)
 			.withReverseSoftwareLimit(BACKWARDS_SOFTWARE_LIMIT)

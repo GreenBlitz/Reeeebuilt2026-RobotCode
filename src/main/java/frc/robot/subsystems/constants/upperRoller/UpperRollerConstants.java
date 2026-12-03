@@ -20,6 +20,7 @@ public class UpperRollerConstants {
 	public static Roller createUpperRoller() {
 		return new TalonFXRollerBuilder().withInverted(IS_INVERTED)
 			.withStatorCurrentLimit(CURRENT_LIMIT)
+			.withSupplyCurrentLimit(CURRENT_LIMIT)
 			.withFeedbackConfigs(FEEDBACK_CONFIGS)
 			.withSimulationConstants(new RollerSimulationConstants(MOMENT_OF_INERTIA, RollerSimulationConstants.RollerType.SIMPLE))
 			.buildRoller(LOG_PATH, IDs.TalonFXIDs.UPPER_ROLLER);

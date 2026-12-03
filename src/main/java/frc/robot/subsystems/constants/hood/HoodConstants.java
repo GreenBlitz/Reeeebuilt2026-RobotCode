@@ -66,6 +66,7 @@ public class HoodConstants {
 			.withForwardSoftwareLimit(FORWARD_SOFTWARE_LIMIT)
 			.withSlotsConfig(REAL_SLOT, SIMULATION_SLOT)
 			.withStatorCurrentLimit(CURRENT_LIMIT)
+			.withSupplyCurrentLimit(CURRENT_LIMIT)
 			.withFeedbackConfigs(FEEDBACK_CONFIGS)
 			.withInverted(IS_INVERTED)
 			.withSimulationConstants(hoodSimulationConstants)

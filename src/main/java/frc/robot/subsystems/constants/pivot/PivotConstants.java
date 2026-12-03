@@ -4,7 +4,6 @@ import com.ctre.phoenix6.configs.FeedbackConfigs;
 import com.ctre.phoenix6.configs.Slot0Configs;
 import com.ctre.phoenix6.signals.GravityTypeValue;
 import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
 import frc.robot.IDs;
 import frc.robot.RobotConstants;
 import frc.robot.subsystems.arm.Arm;
@@ -61,7 +60,6 @@ public class PivotConstants {
 
 	public static final double PIVOT_LENGTH_METERS = 0.3;
 	public static final double MOMENT_OF_INERTIA = 0.001;
-	public static final SysIdRoutine.Config SYS_ID_ROUTINE = new SysIdRoutine.Config();
 
 	public static final Rotation2d POSITION_TOLERANCE_TO_START_REST = Rotation2d.fromDegrees(7);
 
@@ -81,8 +79,8 @@ public class PivotConstants {
 			.withForwardSoftwareLimit(FORWARD_SOFTWARE_LIMIT)
 			.withSimulationConstants(pivotSimConstant)
 			.withStatorCurrentLimit(CURRENT_LIMIT)
+			.withSupplyCurrentLimit(CURRENT_LIMIT)
 			.withFeedbackConfigs(FEEDBACK_CONFIGS)
-			.withSysIdRoutineConfig(SYS_ID_ROUTINE)
 			.withInverted(IS_INVERTED)
 			.buildArm(LOG_PATH, IDs.TalonFXIDs.PIVOT);
 	}
