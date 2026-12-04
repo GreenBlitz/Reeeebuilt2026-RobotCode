@@ -42,7 +42,7 @@ public class TalonFXRollerBuilder {
 	}
 
 	public TalonFXRollerBuilder withInverted(boolean isInverted) {
-		config.MotorOutput.Inverted = isInverted ? InvertedValue.Clockwise_Positive : InvertedValue.CounterClockwise_Positive;
+		config.MotorOutput.Inverted = !isInverted ? InvertedValue.Clockwise_Positive : InvertedValue.CounterClockwise_Positive;
 		return this;
 	}
 

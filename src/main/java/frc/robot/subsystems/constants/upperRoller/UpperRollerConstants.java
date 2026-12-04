@@ -11,7 +11,7 @@ public class UpperRollerConstants {
 
 	public static final String LOG_PATH = RobotConstants.SUBSYSTEM_LOGPATH_PREFIX + "/UpperRoller";
 
-	public final static boolean IS_INVERTED = false;
+	public final static boolean IS_INVERTED = true;
 	public final static FeedbackConfigs FEEDBACK_CONFIGS = new FeedbackConfigs();
 
 	public final static int CURRENT_LIMIT = 60;
