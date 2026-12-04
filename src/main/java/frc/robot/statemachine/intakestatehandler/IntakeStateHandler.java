@@ -1,13 +1,13 @@
 package frc.robot.statemachine.intakestatehandler;
 
-import edu.wpi.first.math.geometry.Rotation2d;
+import frc.utils.angle2d.Angle2d;
 import edu.wpi.first.wpilibj2.command.*;
 import frc.robot.Robot;
-import frc.robot.subsystems.arm.CurrentControlArm;
+import frc.robot.subsystems.arm.Arm;
 import frc.robot.subsystems.constants.intakeRollers.IntakeRollerConstants;
 import frc.robot.subsystems.constants.pivot.PivotConstants;
 import frc.robot.subsystems.roller.Roller;
-import frc.utils.LoggedNetworkRotation2d;
+import frc.utils.LoggedNetworkAngle2d;
 import frc.utils.driverstation.DriverStationUtil;
 import org.littletonrobotics.junction.Logger;
 import org.littletonrobotics.junction.networktables.LoggedNetworkNumber;
@@ -16,17 +16,17 @@ import java.util.function.BooleanSupplier;
 
 public class IntakeStateHandler {
 
-	private final CurrentControlArm pivot;
+	private final Arm pivot;
 	private final Roller rollers;
 	private boolean hasPivotBeenReset;
 	private final String logPath;
 	private final LoggedNetworkNumber rollersCalibrationPower = new LoggedNetworkNumber("Tunable/IntakeRollerPower");
-	private final LoggedNetworkRotation2d pivotCalibrationPosition = new LoggedNetworkRotation2d("Tunable/PivotPosition", new Rotation2d());
+	private final LoggedNetworkAngle2d pivotCalibrationPosition = new LoggedNetworkAngle2d("Tunable/PivotPosition", new Angle2d());
 
 	private IntakeState currentState;
 	private BooleanSupplier isOpenPivotHarder;
 
-	public IntakeStateHandler(CurrentControlArm pivot, Roller rollers, String logPath) {
+	public IntakeStateHandler(Arm pivot, Roller rollers, String logPath) {
 		this.pivot = pivot;
 		this.rollers = rollers;
 		this.hasPivotBeenReset = Robot.ROBOT_TYPE.isSimulation();
