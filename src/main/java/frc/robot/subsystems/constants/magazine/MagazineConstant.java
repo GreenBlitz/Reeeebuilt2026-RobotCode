@@ -54,7 +54,6 @@ public class MagazineConstant {
 	public static VelocityRoller createMagazine() {
 		return new TalonFXRollerBuilder().withInverted(IS_INVERTED)
 			.withSimulationConstants(new RollerSimulationConstants(MOMENT_OF_INERTIA, RollerSimulationConstants.RollerType.SIMPLE))
-			.withStatorCurrentLimit(CURRENT_LIMIT)
 			.withSupplyCurrentLimit(CURRENT_LIMIT)
 			.withFeedbackConfigs(FEEDBACK_CONFIGS)
 			.buildVelocityRoller(LOG_PATH, IDs.TalonFXIDs.MAGAZINE, REAL_SLOTS_CONFIG, SIMULATION_SLOTS_CONFIG);
