@@ -15,7 +15,7 @@ public class PivotConstants {
 
 	public static final String LOG_PATH = RobotConstants.SUBSYSTEM_LOGPATH_PREFIX + "/Pivot";
 
-	public static final boolean IS_INVERTED = false;
+	public static final boolean IS_INVERTED = true;
 	public static final FeedbackConfigs FEEDBACK_CONFIGS = new FeedbackConfigs();
 
 	public static final int CURRENT_LIMIT = 25;

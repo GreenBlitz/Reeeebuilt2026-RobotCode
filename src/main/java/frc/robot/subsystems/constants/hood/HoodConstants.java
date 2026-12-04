@@ -13,7 +13,7 @@ import frc.robot.subsystems.arm.TalonFXArmBuilder;
 
 public class HoodConstants {
 
-	public static final boolean IS_INVERTED = true;
+	public static final boolean IS_INVERTED = false;
 
 	public static final FeedbackConfigs FEEDBACK_CONFIGS = new FeedbackConfigs();
 	public static final Slot0Configs REAL_SLOT = new Slot0Configs();

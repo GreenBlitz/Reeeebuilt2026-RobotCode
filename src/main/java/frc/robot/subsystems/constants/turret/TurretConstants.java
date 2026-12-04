@@ -15,7 +15,7 @@ public class TurretConstants {
 
 	public static final String LOG_PATH = RobotConstants.SUBSYSTEM_LOGPATH_PREFIX + "/Turret";
 
-	public static final boolean IS_INVERTED = false;
+	public static final boolean IS_INVERTED = true;
 
 	public static final double CURRENT_LIMIT = 40;
 
