@@ -105,7 +105,6 @@ public class Roller extends GBSubsystem {
 		motor.updateInputs(signals.voltage(), signals.statorCurrent(), signals.velocity(), signals.position());
 		Logger.recordOutput(getLogPath() + "/PositionTarget", targetPosition);
 
-
 		double dt = TimeUtil.getLatestCycleTimeSeconds();
 
 		double previousVelocityRotations = previousVelocity.getRotations();
