@@ -5,18 +5,15 @@ import com.ctre.phoenix6.configs.Slot0Configs;
 import com.ctre.phoenix6.signals.GravityTypeValue;
 import com.ctre.phoenix6.signals.StaticFeedforwardSignValue;
 import frc.utils.angle2d.Angle2d;
-import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
 import frc.robot.IDs;
 import frc.robot.RobotConstants;
-import frc.robot.hardware.phoenix6.motors.TalonFXFollowerConfig;
 import frc.robot.subsystems.arm.Arm;
 import frc.robot.subsystems.arm.ArmSimulationConstants;
 import frc.robot.subsystems.arm.TalonFXArmBuilder;
 
 public class HoodConstants {
 
-	public static final boolean IS_INVERTED = true;
-	public static final boolean IS_CONTINUOUS_WRAP = false;
+	public static final boolean IS_INVERTED = false;
 
 	public static final FeedbackConfigs FEEDBACK_CONFIGS = new FeedbackConfigs();
 	public static final Slot0Configs REAL_SLOT = new Slot0Configs();
@@ -55,9 +52,7 @@ public class HoodConstants {
 	public static final double CURRENT_THRESHOLD_TO_RESET_POSITION = 12;
 
 	public static final double HOOD_LENGTH_METERS = 0.3;
-	public static final double ARBITRARY_FEEDFORWARD = 0;
 	public static final double MOMENT_OF_INERTIA = 0.001;
-	public static final SysIdRoutine.Config SYSID_ROUTINE_CONFIG = new SysIdRoutine.Config();
 
 	public static Arm createHood() {
 		ArmSimulationConstants hoodSimulationConstants = new ArmSimulationConstants(
@@ -67,19 +62,15 @@ public class HoodConstants {
 			MOMENT_OF_INERTIA,
 			HOOD_LENGTH_METERS
 		);
-		return new TalonFXArmBuilder().withInverted(!IS_INVERTED)
-			.withTalonFXFollowerConfig(new TalonFXFollowerConfig())
-			.withSysIdRoutineConfig(SYSID_ROUTINE_CONFIG)
-			.withFeedbackConfigs(FEEDBACK_CONFIGS)
+		return new TalonFXArmBuilder().withReverseSoftwareLimit(BACKWARD_SOFTWARE_LIMIT)
+			.withForwardSoftwareLimit(FORWARD_SOFTWARE_LIMIT)
 			.withSlotsConfig(REAL_SLOT, SIMULATION_SLOT)
 			.withStatorCurrentLimit(CURRENT_LIMIT)
-			.withSignalsFrequency(RobotConstants.DEFAULT_SIGNALS_FREQUENCY_HERTZ)
-			.withContinuousWrap(IS_CONTINUOUS_WRAP)
-			.withArbitraryFeedForward(ARBITRARY_FEEDFORWARD)
-			.withForwardSoftwareLimit(FORWARD_SOFTWARE_LIMIT)
-			.withReverseSoftwareLimit(BACKWARD_SOFTWARE_LIMIT)
+			.withSupplyCurrentLimit(CURRENT_LIMIT)
+			.withFeedbackConfigs(FEEDBACK_CONFIGS)
+			.withInverted(IS_INVERTED)
 			.withSimulationConstants(hoodSimulationConstants)
-			.buildVelocityPositionArm(RobotConstants.SUBSYSTEM_LOGPATH_PREFIX + "/Hood", IDs.TalonFXIDs.HOOD);
+			.buildArm(RobotConstants.SUBSYSTEM_LOGPATH_PREFIX + "/Hood", IDs.TalonFXIDs.HOOD);
 	}
 
 }

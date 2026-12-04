@@ -50,6 +50,7 @@ public class VelocityRoller extends Roller {
 	public void update() {
 		super.update();
 		Logger.recordOutput(getLogPath() + "/TargetVelocity", velocityRequest.getSetPoint());
+
 		double dt = TimeUtil.getLatestCycleTimeSeconds();
 		Angle2d velocity = getVelocity();
 		Angle2d dv = velocity.minus(previousVelocity);

@@ -4,8 +4,8 @@ import com.ctre.phoenix6.configs.FeedbackConfigs;
 import frc.robot.IDs;
 import frc.robot.RobotConstants;
 import frc.robot.subsystems.roller.Roller;
-import frc.robot.subsystems.roller.TalonFXRollerBuilder;
 import frc.robot.subsystems.roller.RollerSimulationConstants;
+import frc.robot.subsystems.roller.TalonFXRollerBuilder;
 
 public class ConveyorConstants {
 
@@ -24,8 +24,8 @@ public class ConveyorConstants {
 
 	public static Roller createConveyor() {
 		return new TalonFXRollerBuilder().withInverted(IS_INVERTED)
-			.withFeedbackConfigs(FEEDBACK_CONFIGS)
 			.withSupplyCurrentLimit(CURRENT_LIMIT)
+			.withFeedbackConfigs(FEEDBACK_CONFIGS)
 			.withSimulationConstants(new RollerSimulationConstants(MOMENT_OF_INERTIA, RollerSimulationConstants.RollerType.SIMPLE))
 			.buildRoller(LOG_PATH, IDs.TalonFXIDs.CONVEYOR);
 	}

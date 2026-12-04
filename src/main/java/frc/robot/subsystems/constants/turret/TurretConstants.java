@@ -4,10 +4,8 @@ import com.ctre.phoenix6.configs.FeedbackConfigs;
 import com.ctre.phoenix6.configs.Slot0Configs;
 import frc.utils.angle2d.Angle2d;
 import edu.wpi.first.math.geometry.Translation3d;
-import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
 import frc.robot.IDs;
 import frc.robot.RobotConstants;
-import frc.robot.hardware.phoenix6.motors.TalonFXFollowerConfig;
 import frc.robot.statemachine.shooterstatehandler.TurretCalculations;
 import frc.robot.subsystems.arm.ArmSimulationConstants;
 import frc.robot.subsystems.arm.TalonFXArmBuilder;
@@ -17,13 +15,10 @@ public class TurretConstants {
 
 	public static final String LOG_PATH = RobotConstants.SUBSYSTEM_LOGPATH_PREFIX + "/Turret";
 
-	public static final boolean IS_INVERTED = false;
-	public static final boolean IS_CONTINUOUS_WRAP = false;
+	public static final boolean IS_INVERTED = true;
 
 	public static final double CURRENT_LIMIT = 40;
 
-	public static final TalonFXFollowerConfig TALON_FX_FOLLOWER_CONFIG = new TalonFXFollowerConfig();
-	public static final SysIdRoutine.Config SYS_ID_ROUTINE_CONFIG = new SysIdRoutine.Config();
 	public static final FeedbackConfigs FEEDBACK_CONFIGS = new FeedbackConfigs();
 
 	public static final Slot0Configs REAL_SLOTS_CONFIG = new Slot0Configs();
@@ -68,7 +63,6 @@ public class TurretConstants {
 
 	public static final double MOMENT_OF_INERTIA = 0.001;
 	public static final double TURRET_RADIUS = 0.0;
-	public static final double ARBITRARY_FEED_FORWARD = 0.0;
 
 	public static VelocityPositionArm createTurret() {
 		ArmSimulationConstants turretSimulationConstants = new ArmSimulationConstants(
@@ -78,18 +72,14 @@ public class TurretConstants {
 			MOMENT_OF_INERTIA,
 			TURRET_RADIUS
 		);
-		return new TalonFXArmBuilder().withInverted(!IS_INVERTED)
-			.withTalonFXFollowerConfig(TALON_FX_FOLLOWER_CONFIG)
-			.withSysIdRoutineConfig(SYS_ID_ROUTINE_CONFIG)
+		return new TalonFXArmBuilder().withSimulationConstants(turretSimulationConstants)
+			.withInverted(IS_INVERTED)
 			.withFeedbackConfigs(FEEDBACK_CONFIGS)
-			.withSlotsConfig(REAL_SLOTS_CONFIG, SIMULATION_SLOTS_CONFIG)
 			.withStatorCurrentLimit(CURRENT_LIMIT)
-			.withSignalsFrequency(RobotConstants.DEFAULT_SIGNALS_FREQUENCY_HERTZ)
-			.withContinuousWrap(IS_CONTINUOUS_WRAP)
-			.withArbitraryFeedForward(ARBITRARY_FEED_FORWARD)
+			.withSupplyCurrentLimit(CURRENT_LIMIT)
+			.withSlotsConfig(REAL_SLOTS_CONFIG, SIMULATION_SLOTS_CONFIG)
 			.withForwardSoftwareLimit(FORWARD_SOFTWARE_LIMIT)
 			.withReverseSoftwareLimit(BACKWARDS_SOFTWARE_LIMIT)
-			.withSimulationConstants(turretSimulationConstants)
 			.buildVelocityPositionArm(LOG_PATH, IDs.TalonFXIDs.TURRET);
 	}
 

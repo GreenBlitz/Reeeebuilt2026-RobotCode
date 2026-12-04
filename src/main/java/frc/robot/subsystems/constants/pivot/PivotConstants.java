@@ -4,10 +4,9 @@ import com.ctre.phoenix6.configs.FeedbackConfigs;
 import com.ctre.phoenix6.configs.Slot0Configs;
 import com.ctre.phoenix6.signals.GravityTypeValue;
 import frc.utils.angle2d.Angle2d;
-import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
 import frc.robot.IDs;
 import frc.robot.RobotConstants;
-import frc.robot.hardware.phoenix6.motors.TalonFXFollowerConfig;
+import frc.robot.subsystems.arm.Arm;
 import frc.robot.subsystems.arm.ArmSimulationConstants;
 import frc.robot.subsystems.arm.Arm;
 import frc.robot.subsystems.arm.TalonFXArmBuilder;
@@ -16,15 +15,13 @@ public class PivotConstants {
 
 	public static final String LOG_PATH = RobotConstants.SUBSYSTEM_LOGPATH_PREFIX + "/Pivot";
 
-	public static final boolean IS_INVERTED = false;
+	public static final boolean IS_INVERTED = true;
 	public static final FeedbackConfigs FEEDBACK_CONFIGS = new FeedbackConfigs();
-	public static final boolean IS_CONTINUOUS_WRAP = false;
 
 	public static final int CURRENT_LIMIT = 25;
 
 	public static final Slot0Configs REAL_SLOT = new Slot0Configs();
 	public static final Slot0Configs SIMULATION_SLOT = new Slot0Configs();
-	public static final TalonFXFollowerConfig TALON_FX_FOLLOWER_CONFIG = new TalonFXFollowerConfig();
 
 	static {
 		FEEDBACK_CONFIGS.RotorToSensorRatio = 1;
@@ -63,7 +60,6 @@ public class PivotConstants {
 
 	public static final double PIVOT_LENGTH_METERS = 0.3;
 	public static final double MOMENT_OF_INERTIA = 0.001;
-	public static final SysIdRoutine.Config SYS_ID_ROUTINE = new SysIdRoutine.Config();
 
 	public static final Angle2d POSITION_TOLERANCE_TO_START_REST = Angle2d.fromDegrees(7);
 
@@ -78,17 +74,14 @@ public class PivotConstants {
 			MOMENT_OF_INERTIA,
 			PIVOT_LENGTH_METERS
 		);
-		return new TalonFXArmBuilder().withInverted(!IS_INVERTED)
-			.withTalonFXFollowerConfig(TALON_FX_FOLLOWER_CONFIG)
-			.withSysIdRoutineConfig(SYS_ID_ROUTINE)
-			.withFeedbackConfigs(FEEDBACK_CONFIGS)
-			.withSlotsConfig(REAL_SLOT, SIMULATION_SLOT)
-			.withStatorCurrentLimit(CURRENT_LIMIT)
-			.withSignalsFrequency(RobotConstants.DEFAULT_SIGNALS_FREQUENCY_HERTZ)
-			.withContinuousWrap(IS_CONTINUOUS_WRAP)
-			.withForwardSoftwareLimit(FORWARD_SOFTWARE_LIMIT)
+		return new TalonFXArmBuilder().withSlotsConfig(REAL_SLOT, SIMULATION_SLOT)
 			.withReverseSoftwareLimit(BACKWARD_SOFTWARE_LIMIT)
+			.withForwardSoftwareLimit(FORWARD_SOFTWARE_LIMIT)
 			.withSimulationConstants(pivotSimConstant)
+			.withStatorCurrentLimit(CURRENT_LIMIT)
+			.withSupplyCurrentLimit(CURRENT_LIMIT)
+			.withFeedbackConfigs(FEEDBACK_CONFIGS)
+			.withInverted(IS_INVERTED)
 			.buildArm(LOG_PATH, IDs.TalonFXIDs.PIVOT);
 	}
 
