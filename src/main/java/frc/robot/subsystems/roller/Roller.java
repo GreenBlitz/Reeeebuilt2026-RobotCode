@@ -117,7 +117,6 @@ public class Roller extends GBSubsystem {
 		Logger.recordOutput(getLogPath() + "/acceleration", acceleration.getRotations());
 
 		previousVelocity = signals.velocity().getLatestValue();
-		motor.updateInputs(signals.velocity());
 	}
 
 }
