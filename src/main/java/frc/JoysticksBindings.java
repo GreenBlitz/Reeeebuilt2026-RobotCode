@@ -1,6 +1,6 @@
 package frc;
 
-import edu.wpi.first.math.geometry.Rotation2d;
+import frc.utils.angle2d.Angle2d;
 import edu.wpi.first.wpilibj.GenericHID;
 import edu.wpi.first.wpilibj2.command.*;
 import edu.wpi.first.wpilibj2.command.button.Trigger;
@@ -178,8 +178,8 @@ public class JoysticksBindings {
 		joystick.R1.whileTrue(turret.getCommandsBuilder().setPower(() -> joystick.getAxisValue(Axis.LEFT_Y) * calibrationMaxPower));
 		turret.getSysIdCalibrator().setAllButtonsForCalibration(joystick);
 
-		joystick.POV_RIGHT.onTrue(turret.getCommandsBuilder().setTargetPosition(Rotation2d.fromDegrees(20)));
-		joystick.POV_LEFT.onTrue(turret.getCommandsBuilder().setTargetPosition(Rotation2d.fromDegrees(50)));
+		joystick.POV_RIGHT.onTrue(turret.getCommandsBuilder().setTargetPosition(Angle2d.fromDegrees(20)));
+		joystick.POV_LEFT.onTrue(turret.getCommandsBuilder().setTargetPosition(Angle2d.fromDegrees(50)));
 	}
 
 	private static void applyPivotCalibrationBindings(Arm pivot, SmartJoystick joystick, double calibrationMaxPower) {
@@ -188,8 +188,8 @@ public class JoysticksBindings {
 
 		pivot.getSysIdCalibrator().setAllButtonsForCalibration(joystick);
 
-		joystick.POV_RIGHT.onTrue(pivot.getCommandsBuilder().setTargetPosition(Rotation2d.fromDegrees(20)));
-		joystick.POV_LEFT.onTrue(pivot.getCommandsBuilder().setTargetPosition(Rotation2d.fromDegrees(50)));
+		joystick.POV_RIGHT.onTrue(pivot.getCommandsBuilder().setTargetPosition(Angle2d.fromDegrees(20)));
+		joystick.POV_LEFT.onTrue(pivot.getCommandsBuilder().setTargetPosition(Angle2d.fromDegrees(50)));
 	}
 
 	private static void applyHoodCalibrationBindings(Arm hood, SmartJoystick joystick, double calibrationMaxPower) {
@@ -203,8 +203,8 @@ public class JoysticksBindings {
 
 		hood.getSysIdCalibrator().setAllButtonsForCalibration(joystick);
 
-		joystick.POV_RIGHT.onTrue(hood.getCommandsBuilder().setTargetPosition(Rotation2d.fromDegrees(100)));
-		joystick.POV_LEFT.onTrue(hood.getCommandsBuilder().setTargetPosition(Rotation2d.fromDegrees(5)));
+		joystick.POV_RIGHT.onTrue(hood.getCommandsBuilder().setTargetPosition(Angle2d.fromDegrees(100)));
+		joystick.POV_LEFT.onTrue(hood.getCommandsBuilder().setTargetPosition(Angle2d.fromDegrees(5)));
 	}
 
 	public static void applyIntakeRollerCalibrationsBindings(SmartJoystick joystick, Robot robot) {
