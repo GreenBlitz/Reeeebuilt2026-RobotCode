@@ -94,9 +94,9 @@ public class JoysticksBindings {
 
 		usedJoystick.A.onTrue(driveActionChooser(robot));
 
-		usedJoystick.POV_UP.onTrue(robot.getRobotCommander().driveWithFriends(RobotState.SCORE, Rotation2d.kZero));
-		usedJoystick.POV_LEFT.onTrue(robot.getRobotCommander().driveWithFriends(RobotState.SCORE, Rotation2d.fromDegrees(50)));
-		usedJoystick.POV_RIGHT.onTrue(robot.getRobotCommander().driveWithFriends(RobotState.SCORE, Rotation2d.fromDegrees(-50)));
+		usedJoystick.POV_UP.onTrue(robot.getRobotCommander().driveWithFriends(RobotState.SCORE, Angle2d.fromDegrees(0)));
+		usedJoystick.POV_LEFT.onTrue(robot.getRobotCommander().driveWithFriends(RobotState.SCORE, Angle2d.fromDegrees(50)));
+		usedJoystick.POV_RIGHT.onTrue(robot.getRobotCommander().driveWithFriends(RobotState.SCORE, Angle2d.fromDegrees(-50)));
 
 		usedJoystick.X.onTrue(new InstantCommand(() -> robot.getPoseEstimator().resetPose(new Pose2d())));
 		// Shoot & Pass...

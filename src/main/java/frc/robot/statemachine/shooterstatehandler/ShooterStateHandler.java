@@ -10,6 +10,7 @@ import frc.robot.subsystems.constants.flywheel.FlywheelConstants;
 import frc.robot.subsystems.constants.hood.HoodConstants;
 import frc.robot.subsystems.constants.turret.TurretConstants;
 import frc.robot.subsystems.roller.VelocityRoller;
+import frc.utils.angle2d.Angle2d;
 import frc.utils.time.TimeUtil;
 import org.littletonrobotics.junction.Logger;
 
@@ -119,15 +120,15 @@ public class ShooterStateHandler {
 		);
 	}
 
-	public Command friends(Rotation2d turretAngle) {
+	public Command friends(Angle2d turretAngle) {
 		return new ParallelCommandGroup(
 			new InstantCommand(
 				() -> Logger.recordOutput(logPath + "/CurrentState", "friends shoot at a " + turretAngle.getDegrees() + " degrees angle")
 			),
 			new InstantCommand(() -> currentState = ShooterState.SHOOT),
 			turret.getCommandsBuilder().setTargetPosition(turretAngle),
-			hood.getCommandsBuilder().setTargetPosition(() -> Rotation2d.fromDegrees(27)),
-			flyWheel.getCommandBuilder().setVelocityAsSupplier(() -> Rotation2d.fromRotations(45))
+			hood.getCommandsBuilder().setTargetPosition(() -> Angle2d.fromDegrees(27)),
+			flyWheel.getCommandsBuilder().setVelocityAsSupplier(() -> Angle2d.fromRotations(45))
 		);
 	}
 
