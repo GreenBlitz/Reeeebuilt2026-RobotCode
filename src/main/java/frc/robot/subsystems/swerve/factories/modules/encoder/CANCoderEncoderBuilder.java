@@ -23,7 +23,7 @@ class CANCoderEncoderBuilder {
 
 		encoderConfig.MagnetSensor.MagnetOffset = getCANCoderOffset(id);
 		encoderConfig.MagnetSensor.SensorDirection = SensorDirectionValue.CounterClockwise_Positive;
-		encoderConfig.MagnetSensor.AbsoluteSensorDiscontinuityPoint = MathConstants.HALF_CIRCLE.getRotations();
+		encoderConfig.MagnetSensor.AbsoluteSensorDiscontinuityPoint = MathConstants.COUNTER_CLOCKWISE_180DEG.getRotations();
 
 		return encoderConfig;
 	}
@@ -50,7 +50,7 @@ class CANCoderEncoderBuilder {
 
 	static EncoderSignals buildSignals(CANCoderEncoder encoder) {
 		return new EncoderSignals(
-			Phoenix6SignalBuilder.build(
+			Phoenix6SignalBuilder.buildAngleSignal(
 				encoder.getDevice().getPosition(),
 				RobotConstants.DEFAULT_SIGNALS_FREQUENCY_HERTZ,
 				AngleUnit.ROTATIONS,

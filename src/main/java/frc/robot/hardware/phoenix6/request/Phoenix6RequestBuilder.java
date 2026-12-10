@@ -2,41 +2,36 @@ package frc.robot.hardware.phoenix6.request;
 
 import com.ctre.phoenix6.controls.*;
 import edu.wpi.first.math.controller.BangBangController;
-import edu.wpi.first.math.geometry.Rotation2d;
+import frc.constants.MathConstants;
+import frc.utils.angle2d.Angle2d;
 
 import java.util.function.Supplier;
 
 public class Phoenix6RequestBuilder {
 
-	public static Phoenix6VelocityPositionRequest build(PositionVoltage positionVoltage, double defaultArbitraryFeedForward, boolean enableFOC) {
+	public static Phoenix6VelocityPositionRequest buildVelocityPositionRequest(
+		PositionVoltage positionVoltage,
+		double defaultArbitraryFeedForward,
+		boolean enableFOC
+	) {
 		return new Phoenix6VelocityPositionRequest(
+			Angle2d.fromRotations(positionVoltage.Position),
+			Angle2d.fromRotations(positionVoltage.Velocity),
+			positionVoltage.withEnableFOC(enableFOC),
 			setPoint -> positionVoltage.withVelocity(setPoint.getRotations()),
 			setPoint -> positionVoltage.withPosition(setPoint.getRotations()),
-			Rotation2d.fromRotations(positionVoltage.Position),
-			positionVoltage.withEnableFOC(enableFOC),
 			positionVoltage::withFeedForward,
-			defaultArbitraryFeedForward,
-			Rotation2d.fromRotations(positionVoltage.Velocity)
-		);
-	}
-
-	public static Phoenix6FeedForwardRequest build(VelocityVoltage velocityVoltage, double defaultArbitraryFeedForward, boolean enableFOC) {
-		return new Phoenix6FeedForwardRequest(
-			Rotation2d.fromRotations(velocityVoltage.Velocity),
-			velocityVoltage.withEnableFOC(enableFOC),
-			setPoint -> velocityVoltage.withVelocity(setPoint.getRotations()),
-			velocityVoltage::withFeedForward,
 			defaultArbitraryFeedForward
 		);
 	}
 
-	public static Phoenix6FeedForwardRequest build(
-		MotionMagicVelocityVoltage velocityVoltage,
+	public static Phoenix6FeedForwardRequest buildVelocityVoltageRequest(
+		VelocityVoltage velocityVoltage,
 		double defaultArbitraryFeedForward,
 		boolean enableFOC
 	) {
 		return new Phoenix6FeedForwardRequest(
-			Rotation2d.fromRotations(velocityVoltage.Velocity),
+			Angle2d.fromRotations(velocityVoltage.Velocity),
 			velocityVoltage.withEnableFOC(enableFOC),
 			setPoint -> velocityVoltage.withVelocity(setPoint.getRotations()),
 			velocityVoltage::withFeedForward,
@@ -44,9 +39,12 @@ public class Phoenix6RequestBuilder {
 		);
 	}
 
-	public static Phoenix6FeedForwardRequest build(VelocityTorqueCurrentFOC velocityTorqueCurrentFOC, double defaultArbitraryFeedForward) {
+	public static Phoenix6FeedForwardRequest buildVelocityTorqueCurrentFOCRequest(
+		VelocityTorqueCurrentFOC velocityTorqueCurrentFOC,
+		double defaultArbitraryFeedForward
+	) {
 		return new Phoenix6FeedForwardRequest(
-			Rotation2d.fromRotations(velocityTorqueCurrentFOC.Velocity),
+			Angle2d.fromRotations(velocityTorqueCurrentFOC.Velocity),
 			velocityTorqueCurrentFOC,
 			setPoint -> velocityTorqueCurrentFOC.withVelocity(setPoint.getRotations()),
 			velocityTorqueCurrentFOC::withFeedForward,
@@ -54,13 +52,13 @@ public class Phoenix6RequestBuilder {
 		);
 	}
 
-	public static Phoenix6MotionMagicRequest build(
+	public static Phoenix6MotionMagicRequest buildMotionMagicRequest(
 		MotionMagicVoltage motionMagicVoltage,
 		double defaultArbitraryFeedForward,
 		boolean enableFOC
 	) {
 		return new Phoenix6MotionMagicRequest(
-			Rotation2d.fromRotations(motionMagicVoltage.Position),
+			Angle2d.fromRotations(motionMagicVoltage.Position),
 			motionMagicVoltage.withEnableFOC(enableFOC),
 			setPoint -> motionMagicVoltage.withPosition(setPoint.getRotations()),
 			motionMagicVoltage::withFeedForward,
@@ -68,13 +66,13 @@ public class Phoenix6RequestBuilder {
 		);
 	}
 
-	public static Phoenix6DynamicMotionMagicRequest build(
+	public static Phoenix6DynamicMotionMagicRequest buildDynamicMotionMagicRequest(
 		DynamicMotionMagicVoltage dynamicMotionMagicVoltage,
 		double defaultArbitraryFeedForward,
 		boolean enableFOC
 	) {
 		return new Phoenix6DynamicMotionMagicRequest(
-			Rotation2d.fromRotations(dynamicMotionMagicVoltage.Position),
+			Angle2d.fromRotations(dynamicMotionMagicVoltage.Position),
 			dynamicMotionMagicVoltage.withEnableFOC(enableFOC),
 			setPoint -> dynamicMotionMagicVoltage.withPosition(setPoint.getRotations()),
 			dynamicMotionMagicVoltage::withFeedForward,
@@ -84,22 +82,29 @@ public class Phoenix6RequestBuilder {
 		);
 	}
 
-	public static Phoenix6Request<Double> build(VoltageOut voltageOut, boolean enableFOC) {
+	public static Phoenix6Request<Double> buildVoltageOutRequest(VoltageOut voltageOut, boolean enableFOC) {
 		return new Phoenix6Request<>(voltageOut.Output, voltageOut.withEnableFOC(enableFOC), voltageOut::withOutput);
 	}
 
-	public static Phoenix6Request<Double> build(TorqueCurrentFOC torqueCurrentFOC) {
+	public static Phoenix6Request<Double> buildTorqueCurrentFOCRequest(TorqueCurrentFOC torqueCurrentFOC) {
 		return new Phoenix6Request<>(torqueCurrentFOC.Output, torqueCurrentFOC, torqueCurrentFOC::withOutput);
 	}
 
-	public static Phoenix6Request<Rotation2d> buildBangBangRequest(Supplier<Rotation2d> currentVelocity, double maxPower, boolean enableFOC) {
+	public static Phoenix6Request<Angle2d> buildBangBangRequest(
+		Supplier<Angle2d> currentVelocity,
+		double maxForwardPower,
+		double maxBackwardPower,
+		boolean enableFOC
+	) {
 		BangBangController bangBangController = new BangBangController();
 		DutyCycleOut dutyCycleOut = new DutyCycleOut(0).withEnableFOC(enableFOC);
 		return new Phoenix6Request<>(
-			Rotation2d.kZero,
+			MathConstants.ZERO_DEGREES,
 			dutyCycleOut,
-			(Rotation2d targetVelocity) -> dutyCycleOut.withOutput(
-				bangBangController.calculate(currentVelocity.get().getRotations(), targetVelocity.getRotations()) == 0 ? -maxPower : maxPower
+			(Angle2d targetVelocity) -> dutyCycleOut.withOutput(
+				bangBangController.calculate(currentVelocity.get().getRotations(), targetVelocity.getRotations()) == 0
+					? maxBackwardPower
+					: maxForwardPower
 			)
 		);
 	}

@@ -12,23 +12,22 @@ import edu.wpi.first.wpilibj2.command.InstantCommand;
 import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
 import frc.constants.MathConstants;
 import frc.constants.field.Field;
-import frc.joysticks.Axis;
+import frc.robot.imu.IMUWrapper;
 import frc.joysticks.SmartJoystick;
-import frc.robot.RobotConstants;
-import frc.robot.hardware.empties.EmptyIMU;
-import frc.robot.hardware.interfaces.IIMU;
 import frc.robot.poseestimator.OdometryData;
+import frc.robot.poseestimator.WPILibPoseEstimator.WPILibPoseEstimatorConstants;
 import frc.robot.subsystems.GBSubsystem;
 import frc.robot.subsystems.swerve.module.Modules;
 import frc.robot.subsystems.swerve.states.DriveRelative;
 import frc.robot.subsystems.swerve.states.LoopMode;
+import frc.robot.subsystems.swerve.states.SwerveState;
 import frc.robot.subsystems.swerve.states.SwerveStateHandler;
 import frc.robot.subsystems.swerve.states.heading.HeadingControl;
 import frc.robot.subsystems.swerve.states.heading.HeadingStabilizer;
-import frc.robot.subsystems.swerve.states.SwerveState;
-import frc.utils.TimedValue;
+import frc.utils.angle2d.Angle2d;
 import frc.utils.auto.PathPlannerUtil;
 import frc.utils.battery.BatteryUtil;
+import frc.utils.pose.PoseUtil;
 import org.littletonrobotics.junction.Logger;
 import org.littletonrobotics.junction.networktables.LoggedNetworkNumber;
 
@@ -42,8 +41,7 @@ public class Swerve extends GBSubsystem {
 	private final SwerveConstants constants;
 	private final double driveRadiusMeters;
 	private final Modules modules;
-	private final IIMU imu;
-	private final IMUSignals imuSignals;
+	private final IMUWrapper imu;
 
 	private final SwerveDriveKinematics kinematics;
 	private final HeadingStabilizer headingStabilizer;
@@ -52,10 +50,10 @@ public class Swerve extends GBSubsystem {
 	private final LoggedNetworkNumber calibrationVoltageTunable;
 
 	private SwerveState currentState;
-	private Supplier<Rotation2d> headingSupplier;
+	private Supplier<Angle2d> headingSupplier;
 	private ChassisPowers driversPowerInputs;
 
-	public Swerve(SwerveConstants constants, Modules modules, IIMU imu, IMUSignals imuSignals) {
+	public Swerve(SwerveConstants constants, Modules modules, IMUWrapper imu) {
 		super(constants.logPath());
 		this.currentState = new SwerveState(SwerveState.DEFAULT_DRIVE);
 		this.driversPowerInputs = new ChassisPowers();
@@ -64,10 +62,9 @@ public class Swerve extends GBSubsystem {
 		this.driveRadiusMeters = SwerveMath.calculateDriveRadiusMeters(modules.getModulePositionsFromCenterMeters());
 		this.modules = modules;
 		this.imu = imu;
-		this.imuSignals = imuSignals;
 
 		this.kinematics = new SwerveDriveKinematics(modules.getModulePositionsFromCenterMeters());
-		this.headingSupplier = () -> getIMUAbsoluteYaw().getValue();
+		this.headingSupplier = () -> imu.getWrappedYaw().getValue();
 		this.headingStabilizer = new HeadingStabilizer(this.constants);
 		this.stateHandler = new SwerveStateHandler(this);
 		this.commandsBuilder = new SwerveCommandsBuilder(this);
@@ -101,22 +98,6 @@ public class Swerve extends GBSubsystem {
 		return stateHandler;
 	}
 
-	public Rotation2d[] getIMUAngularVelocityRPS() {
-		return imuSignals.getLatestAngularVelocity();
-	}
-
-	public Rotation3d getIMUOrientation() {
-		return imuSignals.getLatestOrientation();
-	}
-
-	public Translation3d getIMUAccelerationG() {
-		return imuSignals.getLatestAccelerationG();
-	}
-
-	public Translation3d getIMUAccelerationMetersPerSecondSquared() {
-		return getIMUAccelerationG().times(RobotConstants.G_METERS_PER_SECOND_SQUARED_ISRAEL);
-	}
-
 	public void configPathPlanner(Supplier<Pose2d> currentPoseSupplier, Consumer<Pose2d> resetPoseConsumer, RobotConfig robotConfig) {
 		PathPlannerUtil.configPathPlanner(
 			currentPoseSupplier,
@@ -130,7 +111,7 @@ public class Swerve extends GBSubsystem {
 		);
 	}
 
-	public void setHeadingSupplier(Supplier<Rotation2d> headingSupplier) {
+	public void setHeadingSupplier(Supplier<Angle2d> headingSupplier) {
 		this.headingSupplier = headingSupplier;
 	}
 
@@ -138,9 +119,9 @@ public class Swerve extends GBSubsystem {
 		this.driversPowerInputs = powers;
 	}
 
-	public void setHeading(Rotation2d heading) {
+	public void setHeading(Angle2d heading) {
 		imu.setYaw(heading);
-		updateIMU();
+		imu.updateIMU();
 		headingStabilizer.unlockTarget();
 		headingStabilizer.setTargetHeading(heading);
 	}
@@ -151,22 +132,7 @@ public class Swerve extends GBSubsystem {
 		constants.rotationDegreesPIDController().reset();
 	}
 
-	private void updateIMU() {
-		imu.updateInputs(
-			imuSignals.pitchSignal(),
-			imuSignals.rollSignal(),
-			imuSignals.yawSignal(),
-			imuSignals.rollAngularVelocitySignal(),
-			imuSignals.pitchAngularVelocitySignal(),
-			imuSignals.yawAngularVelocitySignal(),
-			imuSignals.xAccelerationGSignal(),
-			imuSignals.yAccelerationGSignal(),
-			imuSignals.zAccelerationGSignal()
-		);
-	}
-
 	public void update() {
-		updateIMU();
 		modules.updateInputs();
 
 		currentState.log(constants.stateLogPath());
@@ -179,11 +145,17 @@ public class Swerve extends GBSubsystem {
 
 		Logger.recordOutput(getLogPath() + "/OdometrySamples", getNumberOfOdometrySamples());
 
-		Logger.recordOutput(getLogPath() + "/IMU/Acceleration", getIMUAccelerationMetersPerSecondSquared());
+		Logger.recordOutput(
+			getLogPath() + "/isAccelerationDetectingCollision",
+			PoseUtil.isAccelerationDetectingCollision(
+				imu.getLatestAccelerationG().toTranslation2d(),
+				WPILibPoseEstimatorConstants.MINIMUM_COLLISION_IMU_ACCELERATION_G
+			)
+		);
 	}
 
 	public int getNumberOfOdometrySamples() {
-		return Math.min(imuSignals.yawSignal().asArray().length, modules.getNumberOfOdometrySamples());
+		return Math.min(imu.getYawSignal().asArray().length, modules.getNumberOfOdometrySamples());
 	}
 
 	public OdometryData[] getAllOdometryData() {
@@ -191,11 +163,11 @@ public class Swerve extends GBSubsystem {
 
 		for (int i = 0; i < odometryData.length; i++) {
 			odometryData[i] = new OdometryData(
-				imuSignals.yawSignal().getTimestamps()[i],
+				imu.getYawSignal().getTimestamps()[i],
 				modules.getWheelPositions(i),
 				modules.getCurrentStates(),
-				imu instanceof EmptyIMU ? Optional.empty() : Optional.of(imuSignals.getAllOrientations()[i]),
-				imu instanceof EmptyIMU ? Optional.empty() : Optional.of(imuSignals.getAllAccelerationsG()[i].toTranslation2d())
+				imu.isEmpty() ? Optional.empty() : Optional.of(imu.getAllOrientations()[i]),
+				imu.isEmpty() ? Optional.empty() : Optional.of(imu.getAllAccelerationsG()[i])
 			);
 		}
 
@@ -206,20 +178,14 @@ public class Swerve extends GBSubsystem {
 		return driveRadiusMeters;
 	}
 
-	public TimedValue<Rotation2d> getIMUAbsoluteYaw() {
-		TimedValue<Rotation2d> latestGyroYaw = imuSignals.yawSignal().getLatestTimedValue();
-		Rotation2d latestGyroAbsoluteYaw = Rotation2d.fromRadians(MathUtil.angleModulus(latestGyroYaw.getValue().getRadians()));
-		return new TimedValue<>(latestGyroAbsoluteYaw, latestGyroYaw.getTimestamp());
-	}
-
-	public Rotation2d getAbsoluteHeading() {
+	public Angle2d getAbsoluteHeading() {
 		double inputtedHeadingRadians = MathUtil.angleModulus(headingSupplier.get().getRadians());
-		return Rotation2d.fromRadians(inputtedHeadingRadians);
+		return Angle2d.fromRadians(inputtedHeadingRadians);
 	}
 
-	public Rotation2d getAllianceRelativeHeading() {
-		Rotation2d currentHeading = headingSupplier.get();
-		return Field.isFieldConventionAlliance() ? currentHeading : currentHeading.rotateBy(MathConstants.HALF_CIRCLE);
+	public Angle2d getAllianceRelativeHeading() {
+		Angle2d currentHeading = headingSupplier.get();
+		return Field.isFieldConventionAlliance() ? currentHeading : currentHeading.plus(MathConstants.COUNTER_CLOCKWISE_180DEG);
 	}
 
 	public ChassisSpeeds getRobotRelativeVelocity() {
@@ -245,23 +211,23 @@ public class Swerve extends GBSubsystem {
 		double xVelocityMetersPerSecond = constants.xMetersPIDController().calculate(currentPose.getX(), targetPose.getX());
 		double yVelocityMetersPerSecond = constants.yMetersPIDController().calculate(currentPose.getY(), targetPose.getY());
 		int direction = Field.isFieldConventionAlliance() ? 1 : -1;
-		Rotation2d rotationVelocityPerSecond = Rotation2d.fromDegrees(
+		Angle2d angularVelocityPerSecond = Angle2d.fromDegrees(
 			constants.rotationDegreesPIDController().calculate(currentPose.getRotation().getDegrees(), targetPose.getRotation().getDegrees())
 		);
 
 		ChassisSpeeds targetAllianceRelativeSpeeds = new ChassisSpeeds(
 			xVelocityMetersPerSecond * direction,
 			yVelocityMetersPerSecond * direction,
-			rotationVelocityPerSecond.getRadians()
+			angularVelocityPerSecond.getRadians()
 		);
 		driveByState(targetAllianceRelativeSpeeds, SwerveState.DEFAULT_DRIVE);
 	}
 
-	protected void turnToHeading(Rotation2d targetHeading, SwerveState swerveState) {
+	protected void turnToHeading(Angle2d targetHeading, SwerveState swerveState) {
 		ChassisSpeeds targetSpeeds = new ChassisSpeeds(
 			0,
 			0,
-			Rotation2d
+			Angle2d
 				.fromDegrees(constants.rotationDegreesPIDController().calculate(headingSupplier.get().getDegrees(), targetHeading.getDegrees()))
 				.getRadians()
 		);
@@ -326,12 +292,12 @@ public class Swerve extends GBSubsystem {
 	}
 
 
-	public boolean isAtHeading(Rotation2d targetHeading, Rotation2d tolerance, Rotation2d velocityDeadbandAnglesPerSecond) {
-		double headingDeltaDegrees = Math.abs(targetHeading.minus(headingSupplier.get()).getDegrees());
+	public boolean isAtHeading(Angle2d targetHeading, Angle2d tolerance, Angle2d velocityDeadbandAPS) {
+		double headingDeltaDegrees = Math.abs(MathUtil.angleModulus(targetHeading.minus(headingSupplier.get()).getRadians()) * 180 / Math.PI);
 		boolean isAtHeading = headingDeltaDegrees < tolerance.getDegrees();
 
-		double rotationVelocityRadiansPerSecond = getRobotRelativeVelocity().omegaRadiansPerSecond;
-		boolean isStopping = Math.abs(rotationVelocityRadiansPerSecond) < velocityDeadbandAnglesPerSecond.getRadians();
+		double angularVelocityRadiansPerSecond = getRobotRelativeVelocity().omegaRadiansPerSecond;
+		boolean isStopping = Math.abs(angularVelocityRadiansPerSecond) < velocityDeadbandAPS.getRadians();
 
 		return isAtHeading && isStopping;
 	}
@@ -343,7 +309,7 @@ public class Swerve extends GBSubsystem {
 		// Let it rotate some rotations then output will be in log under Calibrations/.
 		joystick.POV_DOWN.whileTrue(getCommandsBuilder().wheelRadiusCalibration());
 
-		// ROBOT RELATIVE DRIVE - FOR GYRO TEST
+		// ROBOT RELATIVE DRIVE - FOR IMU TEST
 		joystick.POV_UP
 			.whileTrue(commandsBuilder.driveByDriversInputs(SwerveState.DEFAULT_DRIVE.withDriveRelative(DriveRelative.ROBOT_RELATIVE)));
 
@@ -377,23 +343,23 @@ public class Swerve extends GBSubsystem {
 		// Remember to test the drive pid ff calib with the POVS commands
 
 		// Rotational pid tests
-		joystick.R1.whileTrue(getCommandsBuilder().turnToHeading(MathConstants.HALF_CIRCLE));
-		joystick.L1.whileTrue(getCommandsBuilder().turnToHeading(new Rotation2d()));
+		joystick.R1.whileTrue(getCommandsBuilder().turnToHeading(MathConstants.COUNTER_CLOCKWISE_180DEG));
+		joystick.L1.whileTrue(getCommandsBuilder().turnToHeading(new Angle2d()));
 
 		// Translation pid tests
-		joystick.getAxisAsButton(Axis.LEFT_TRIGGER)
+		joystick.LEFT_TRIGGER.getAsButton()
 			.onTrue(
 				new DeferredCommand(
 					() -> getCommandsBuilder()
-						.moveToPoseByPID(robotPoseSupplier, robotPoseSupplier.get().plus(new Transform2d(1, 1, new Rotation2d()))),
+						.moveToPoseByPID(robotPoseSupplier, robotPoseSupplier.get().plus(new Transform2d(1, 1, new Angle2d().toRotation2d()))),
 					Set.of(this)
 				)
 			);
-		joystick.getAxisAsButton(Axis.RIGHT_TRIGGER)
+		joystick.RIGHT_TRIGGER.getAsButton()
 			.onTrue(
 				new DeferredCommand(
 					() -> getCommandsBuilder()
-						.moveToPoseByPID(robotPoseSupplier, robotPoseSupplier.get().plus(new Transform2d(-1, -1, new Rotation2d()))),
+						.moveToPoseByPID(robotPoseSupplier, robotPoseSupplier.get().plus(new Transform2d(-1, -1, new Angle2d().toRotation2d()))),
 					Set.of(this)
 				)
 			);
@@ -406,7 +372,8 @@ public class Swerve extends GBSubsystem {
 			return powers;
 		}), Set.of(this)));
 
-		// max rotational velocity calbration
+
+		// max rotational velocity calibration
 		joystick.BACK.whileTrue(new DeferredCommand(() -> getCommandsBuilder().drive(() -> {
 			ChassisPowers powers = new ChassisPowers();
 			powers.rotationalPower = 1;

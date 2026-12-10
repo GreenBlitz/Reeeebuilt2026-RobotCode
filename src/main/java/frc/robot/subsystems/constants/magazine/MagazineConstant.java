@@ -10,7 +10,9 @@ import frc.robot.RobotConstants;
 import frc.robot.hardware.digitalinput.IDigitalInput;
 import frc.robot.hardware.digitalinput.channeled.ChanneledDigitalInput;
 import frc.robot.hardware.digitalinput.chooser.ChooserDigitalInput;
+import frc.robot.subsystems.roller.RollerSimulationConstants;
 import frc.robot.subsystems.roller.TalonFXRollerBuilder;
+import frc.robot.subsystems.roller.RollerSimulationConstants;
 import frc.robot.subsystems.roller.VelocityRoller;
 
 public class MagazineConstant {
@@ -51,16 +53,11 @@ public class MagazineConstant {
 	public static final double MOMENT_OF_INERTIA = 0.001;
 
 	public static VelocityRoller createMagazine() {
-		return TalonFXRollerBuilder.buildVelocityRoller(
-			LOG_PATH,
-			IDs.TalonFXIDs.MAGAZINE,
-			REAL_SLOTS_CONFIG,
-			SIMULATION_SLOTS_CONFIG,
-			CURRENT_LIMIT,
-			FEEDBACK_CONFIGS,
-			MOMENT_OF_INERTIA,
-			IS_INVERTED
-		);
+		return new TalonFXRollerBuilder().withInverted(IS_INVERTED)
+			.withSimulationConstants(new RollerSimulationConstants(MOMENT_OF_INERTIA, RollerSimulationConstants.RollerType.SIMPLE))
+			.withSupplyCurrentLimit(CURRENT_LIMIT)
+			.withFeedbackConfigs(FEEDBACK_CONFIGS)
+			.buildVelocityRoller(LOG_PATH, IDs.TalonFXIDs.MAGAZINE, REAL_SLOTS_CONFIG, SIMULATION_SLOTS_CONFIG);
 	}
 
 	public static IDigitalInput createMagazineBallSensor() {

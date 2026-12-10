@@ -1,7 +1,7 @@
 package frc.robot.statemachine;
 
 import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Rotation2d;
+import frc.utils.angle2d.Angle2d;
 import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.interpolation.Interpolator;
 import edu.wpi.first.math.interpolation.InverseInterpolator;
@@ -19,10 +19,10 @@ public class ShootingCalculations {
 
 	private static final String LOG_PATH = "ShootingCalculations";
 	private static ShootingParams shootingParams = new ShootingParams(
-		new Rotation2d(),
+		new Angle2d(),
 		HoodConstants.MINIMUM_POSITION,
 		TurretConstants.MIN_POSITION,
-		new Rotation2d(),
+		new Angle2d(),
 		new Translation2d(),
 		Field.getHubMiddle()
 	);
@@ -34,9 +34,9 @@ public class ShootingCalculations {
 	private static ShootingParams calculateShootingParams(
 		Pose2d robotPose,
 		ChassisSpeeds fieldRelativeSpeeds,
-		Rotation2d gyroYawAngularVelocity,
-		InterpolationMap<Double, Rotation2d> hoodInterpolation,
-		InterpolationMap<Double, Rotation2d> flywheelInterpolation,
+		Angle2d imuYawAngularVelocity,
+		InterpolationMap<Double, Angle2d> hoodInterpolation,
+		InterpolationMap<Double, Angle2d> flywheelInterpolation,
 		Translation2d targetTranslation,
 		Function<Translation2d, Double> distanceCalculator,
 		InterpolationMap<Double, Double> distanceToFlightTime
@@ -52,8 +52,8 @@ public class ShootingCalculations {
 
 		// Turret Field Relative Velocity
 		Translation2d turretTangentialVelocity = TurretConstants.TURRET_POSITION_RELATIVE_TO_ROBOT.toTranslation2d()
-			.rotateBy(Rotation2d.kCCW_90deg)
-			.times(gyroYawAngularVelocity.getRadians())
+			.rotateBy(Angle2d.fromDegrees(90).toRotation2d())
+			.times(imuYawAngularVelocity.getRadians())
 			.rotateBy(robotPose.getRotation());
 		Translation2d turretFieldRelativeVelocity = robotTranslationalVelocity.plus(turretTangentialVelocity);
 
@@ -64,29 +64,29 @@ public class ShootingCalculations {
 			distanceToFlightTime
 		);
 
-		Rotation2d predictedAngleToTarget = targetTranslation.minus(turretPredictedPose).getAngle();
+		Angle2d predictedAngleToTarget = Angle2d.fromRotation2d(targetTranslation.minus(turretPredictedPose).getAngle());
 		double distanceFromTurretPredictedPoseToTarget = distanceCalculator.apply(turretPredictedPose);
 
 		// Turret FeedForward
-		Translation2d targetRelativeTurretVelocity = turretFieldRelativeVelocity.rotateBy(predictedAngleToTarget.unaryMinus());
-		Rotation2d targetTurretVelocityCausedByTranslation = Rotation2d
+		Translation2d targetRelativeTurretVelocity = turretFieldRelativeVelocity.rotateBy(predictedAngleToTarget.unaryMinus().toRotation2d());
+		Angle2d targetTurretVelocityCausedByTranslation = Angle2d
 			.fromRadians(-targetRelativeTurretVelocity.getY() / distanceFromTurretPredictedPoseToTarget);
-		Rotation2d turretTargetVelocityRPS = Rotation2d
-			.fromRadians(targetTurretVelocityCausedByTranslation.getRadians() - gyroYawAngularVelocity.getRadians());
+		Angle2d turretTargetVelocityRPS = Angle2d
+			.fromRadians(targetTurretVelocityCausedByTranslation.getRadians() - imuYawAngularVelocity.getRadians());
 
-		Rotation2d turretTargetPosition = predictedAngleToTarget.minus(robotPose.getRotation());
-		Rotation2d hoodTargetPosition = hoodInterpolation.get(distanceFromTurretPredictedPoseToTarget);
-		Rotation2d flywheelTargetRPS = flywheelInterpolation.get(distanceFromTurretPredictedPoseToTarget);
+		Angle2d turretTargetPosition = Angle2d.fromRotation2d(predictedAngleToTarget.toRotation2d().minus(robotPose.getRotation()));
+		Angle2d hoodTargetPosition = hoodInterpolation.get(distanceFromTurretPredictedPoseToTarget);
+		Angle2d flywheelTargetRPS = flywheelInterpolation.get(distanceFromTurretPredictedPoseToTarget);
 
-		Logger.recordOutput(LOG_PATH + "/turretFieldRelativePose", new Pose2d(fieldRelativeTurretTranslation, new Rotation2d()));
+		Logger.recordOutput(LOG_PATH + "/turretFieldRelativePose", new Pose2d(fieldRelativeTurretTranslation, new Angle2d().toRotation2d()));
 		Logger.recordOutput(LOG_PATH + "/turretTarget", turretTargetPosition);
 		Logger.recordOutput(LOG_PATH + "/turretTargetVelocityRPS", turretTargetVelocityRPS);
 		Logger.recordOutput(LOG_PATH + "/hoodTarget", hoodTargetPosition);
 		Logger.recordOutput(LOG_PATH + "/flywheelTarget", flywheelTargetRPS);
 		Logger.recordOutput(LOG_PATH + "/distanceFromTarget", distanceFromTurretToTargetMeters);
 		Logger.recordOutput(LOG_PATH + "/distanceFromTargetPredict", distanceFromTurretPredictedPoseToTarget);
-		Logger.recordOutput(LOG_PATH + "/ShootingTarget", new Pose2d(targetTranslation, new Rotation2d()));
-		Logger.recordOutput(LOG_PATH + "/predictedTurretPose", new Pose2d(turretPredictedPose, new Rotation2d()));
+		Logger.recordOutput(LOG_PATH + "/ShootingTarget", new Pose2d(targetTranslation, new Angle2d().toRotation2d()));
+		Logger.recordOutput(LOG_PATH + "/predictedTurretPose", new Pose2d(turretPredictedPose, new Angle2d().toRotation2d()));
 
 		return new ShootingParams(
 			flywheelTargetRPS,
@@ -98,15 +98,11 @@ public class ShootingCalculations {
 		);
 	}
 
-	private static ShootingParams calculateScoringParams(
-		Pose2d robotPose,
-		ChassisSpeeds fieldRelativeSpeeds,
-		Rotation2d gyroYawAngularVelocity
-	) {
+	private static ShootingParams calculateScoringParams(Pose2d robotPose, ChassisSpeeds fieldRelativeSpeeds, Angle2d imuYawAngularVelocity) {
 		return calculateShootingParams(
 			robotPose,
 			fieldRelativeSpeeds,
-			gyroYawAngularVelocity,
+			imuYawAngularVelocity,
 			HOOD_SCORING_INTERPOLATION_MAP,
 			FLYWHEEL_SCORING_INTERPOLATION_MAP,
 			Field.getHubMiddle(),
@@ -115,15 +111,11 @@ public class ShootingCalculations {
 		);
 	}
 
-	private static ShootingParams calculatePassingParams(
-		Pose2d robotPose,
-		ChassisSpeeds fieldRelativeSpeeds,
-		Rotation2d gyroYawAngularVelocity
-	) {
+	private static ShootingParams calculatePassingParams(Pose2d robotPose, ChassisSpeeds fieldRelativeSpeeds, Angle2d imuYawAngularVelocity) {
 		return calculateShootingParams(
 			robotPose,
 			fieldRelativeSpeeds,
-			gyroYawAngularVelocity,
+			imuYawAngularVelocity,
 			HOOD_PASSING_INTERPOLATION_MAP,
 			FLYWHEEL_PASSING_INTERPOLATION_MAP,
 			getOptimalPassingPosition(getFieldRelativeTurretPosition(robotPose)),
@@ -195,24 +187,24 @@ public class ShootingCalculations {
 		return StateMachineConstants.getOutpostPresetPassingTarget();
 	}
 
-	private static final InterpolationMap<Double, Rotation2d> HOOD_SCORING_INTERPOLATION_MAP = new InterpolationMap<Double, Rotation2d>(
+	private static final InterpolationMap<Double, Angle2d> HOOD_SCORING_INTERPOLATION_MAP = new InterpolationMap<Double, Angle2d>(
 		InverseInterpolator.forDouble(),
-		InterpolationMap.interpolatorForRotation2d()
+		InterpolationMap.interpolatorForAngle2d()
 	);
 
-	private static final InterpolationMap<Double, Rotation2d> FLYWHEEL_SCORING_INTERPOLATION_MAP = new InterpolationMap<Double, Rotation2d>(
+	private static final InterpolationMap<Double, Angle2d> FLYWHEEL_SCORING_INTERPOLATION_MAP = new InterpolationMap<Double, Angle2d>(
 		InverseInterpolator.forDouble(),
-		InterpolationMap.interpolatorForRotation2d()
+		InterpolationMap.interpolatorForAngle2d()
 	);
 
-	private static final InterpolationMap<Double, Rotation2d> HOOD_PASSING_INTERPOLATION_MAP = new InterpolationMap<Double, Rotation2d>(
+	private static final InterpolationMap<Double, Angle2d> HOOD_PASSING_INTERPOLATION_MAP = new InterpolationMap<Double, Angle2d>(
 		InverseInterpolator.forDouble(),
-		InterpolationMap.interpolatorForRotation2d()
+		InterpolationMap.interpolatorForAngle2d()
 	);
 
-	private static final InterpolationMap<Double, Rotation2d> FLYWHEEL_PASSING_INTERPOLATION_MAP = new InterpolationMap<Double, Rotation2d>(
+	private static final InterpolationMap<Double, Angle2d> FLYWHEEL_PASSING_INTERPOLATION_MAP = new InterpolationMap<Double, Angle2d>(
 		InverseInterpolator.forDouble(),
-		InterpolationMap.interpolatorForRotation2d()
+		InterpolationMap.interpolatorForAngle2d()
 	);
 
 	private static final InterpolationMap<Double, Double> SCORING_DISTANCE_TO_BALL_FLIGHT_TIME_INTERPOLATION_MAP = new InterpolationMap<Double, Double>(
@@ -232,23 +224,25 @@ public class ShootingCalculations {
 	}
 
 	static {
-		HOOD_SCORING_INTERPOLATION_MAP.put(0.0, Rotation2d.fromDegrees(27.6));
-		HOOD_SCORING_INTERPOLATION_MAP.put(1.19, Rotation2d.fromDegrees(27.6));
-		HOOD_SCORING_INTERPOLATION_MAP.put(2.02, Rotation2d.fromDegrees(34));
-		HOOD_SCORING_INTERPOLATION_MAP.put(7.0, Rotation2d.fromDegrees(50));
+		HOOD_SCORING_INTERPOLATION_MAP.put(0.0, Angle2d.fromDegrees(27.6));
+		HOOD_SCORING_INTERPOLATION_MAP.put(1.5, Angle2d.fromDegrees(27));
+		HOOD_SCORING_INTERPOLATION_MAP.put(3.43, Angle2d.fromDegrees(43));
+		HOOD_SCORING_INTERPOLATION_MAP.put(4.5, Angle2d.fromDegrees(43));
+		HOOD_SCORING_INTERPOLATION_MAP.put(7.13, Angle2d.fromDegrees(54.9));
 
-		FLYWHEEL_SCORING_INTERPOLATION_MAP.put(0.0, Rotation2d.fromDegrees(-2000.0));
-		FLYWHEEL_SCORING_INTERPOLATION_MAP.put(1.19, Rotation2d.fromDegrees(16800));
-		FLYWHEEL_SCORING_INTERPOLATION_MAP.put(2.02, Rotation2d.fromDegrees(17000));
-		FLYWHEEL_SCORING_INTERPOLATION_MAP.put(7.0, Rotation2d.fromDegrees(26500));
+		FLYWHEEL_SCORING_INTERPOLATION_MAP.put(0.0, Angle2d.fromDegrees(-2000.0));
+		FLYWHEEL_SCORING_INTERPOLATION_MAP.put(1.5, Angle2d.fromDegrees(16750));
+		FLYWHEEL_SCORING_INTERPOLATION_MAP.put(3.43, Angle2d.fromDegrees(20500));
+		FLYWHEEL_SCORING_INTERPOLATION_MAP.put(4.5, Angle2d.fromDegrees(21700));
+		FLYWHEEL_SCORING_INTERPOLATION_MAP.put(7.13, Angle2d.fromDegrees(28550));
 
-		HOOD_PASSING_INTERPOLATION_MAP.put(0.0, Rotation2d.fromDegrees(54));
-		HOOD_PASSING_INTERPOLATION_MAP.put(8.5, Rotation2d.fromDegrees(54.5));
-		HOOD_PASSING_INTERPOLATION_MAP.put(15.0, Rotation2d.fromDegrees(45.0));
+		HOOD_PASSING_INTERPOLATION_MAP.put(0.0, Angle2d.fromDegrees(54));
+		HOOD_PASSING_INTERPOLATION_MAP.put(8.5, Angle2d.fromDegrees(54.5));
+		HOOD_PASSING_INTERPOLATION_MAP.put(15.0, Angle2d.fromDegrees(45.0));
 
-		FLYWHEEL_PASSING_INTERPOLATION_MAP.put(4.0, Rotation2d.fromDegrees(18000));
-		FLYWHEEL_PASSING_INTERPOLATION_MAP.put(8.5, Rotation2d.fromDegrees(25000));
-		FLYWHEEL_PASSING_INTERPOLATION_MAP.put(15.0, Rotation2d.fromDegrees(50000));
+		FLYWHEEL_PASSING_INTERPOLATION_MAP.put(4.0, Angle2d.fromDegrees(18000));
+		FLYWHEEL_PASSING_INTERPOLATION_MAP.put(8.5, Angle2d.fromDegrees(25000));
+		FLYWHEEL_PASSING_INTERPOLATION_MAP.put(15.0, Angle2d.fromDegrees(50000));
 
 		SCORING_DISTANCE_TO_BALL_FLIGHT_TIME_INTERPOLATION_MAP.put(0.0, 2.0);
 		SCORING_DISTANCE_TO_BALL_FLIGHT_TIME_INTERPOLATION_MAP.put(1.19, 0.9125);
@@ -284,11 +278,11 @@ public class ShootingCalculations {
 		return interpolationMap;
 	}
 
-	public static void updateShootingParams(Pose2d robotPose, ChassisSpeeds speedsFieldRelative, Rotation2d gyroYawAngularVelocity) {
+	public static void updateShootingParams(Pose2d robotPose, ChassisSpeeds speedsFieldRelative, Angle2d imuYawAngularVelocity) {
 		if (ShootingChecks.isInAllianceZone(robotPose.getTranslation())) {
-			shootingParams = calculateScoringParams(robotPose, speedsFieldRelative, gyroYawAngularVelocity);
+			shootingParams = calculateScoringParams(robotPose, speedsFieldRelative, imuYawAngularVelocity);
 		} else {
-			shootingParams = calculatePassingParams(robotPose, speedsFieldRelative, gyroYawAngularVelocity);
+			shootingParams = calculatePassingParams(robotPose, speedsFieldRelative, imuYawAngularVelocity);
 		}
 	}
 

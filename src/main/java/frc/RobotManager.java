@@ -11,6 +11,7 @@ import edu.wpi.first.wpilibj.smartdashboard.Field2d;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import frc.constants.field.Field;
+import frc.joysticks.JoystickManager;
 import frc.robot.Robot;
 import frc.utils.GamePeriodUtils;
 import frc.utils.HubUtil;
@@ -76,8 +77,7 @@ public class RobotManager extends LoggedRobot {
 		robot.getLimelights().forEach(limelight -> limelight.setThrottleState(!DriverStationUtil.isMatch()));
 
 		alertsMessage = "Alerts: None";
-		Logger.recordOutput("AlertsMessage", alertsMessage);
-		logDriverAlerts();
+		logCriticalAlerts();
 	}
 
 	@Override
@@ -86,6 +86,7 @@ public class RobotManager extends LoggedRobot {
 			BrakeStateManager.setBrakeMode(BrakeMode.BRAKE);
 		}
 		robot.getLimelights().forEach(limelight -> limelight.setThrottleState(false));
+		robot.getRobotCommander().getShooterStateHandler().setUpResetting();
 	}
 
 	@Override
@@ -141,6 +142,7 @@ public class RobotManager extends LoggedRobot {
 	@Override
 	public void robotPeriodic() {
 		updateTimeRelatedData(); // Better to be first
+		JoystickManager.redetectAll();
 		JoysticksBindings.updateChassisDriverInputs();
 		HubUtil.refreshAlliances();
 		robot.periodic();
@@ -161,15 +163,15 @@ public class RobotManager extends LoggedRobot {
 		Logger.recordOutput("TimeLeftForGame", GamePeriodUtils.getTimeUntilGameEnds());
 		Logger.recordOutput("CurrentGamePeriod", GamePeriodUtils.getCurrentGamePeriod());
 
-		logDriverAlerts();
+		logCriticalAlerts();
 
 		field2d.setRobotPose(robot.getPoseEstimator().getEstimatedPose());
 	}
 
-	private void logDriverAlerts() {
+	private void logCriticalAlerts() {
 		ArrayList<Alert> alerts = AlertManager.getReportedAlerts();
 
-		String newAlertsMessage = alerts.stream().filter(Alert::isDriverRelevant).map(Alert::getName).collect(Collectors.joining(", "));
+		String newAlertsMessage = alerts.stream().filter(Alert::isCritical).map(Alert::getName).collect(Collectors.joining(", "));
 
 		boolean areAlertsOk = newAlertsMessage.isEmpty();
 

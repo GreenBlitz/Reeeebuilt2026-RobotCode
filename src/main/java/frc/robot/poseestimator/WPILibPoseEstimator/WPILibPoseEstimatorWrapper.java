@@ -2,11 +2,7 @@ package frc.robot.poseestimator.WPILibPoseEstimator;
 
 import edu.wpi.first.math.Matrix;
 import edu.wpi.first.math.estimator.PoseEstimator;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.geometry.Translation2d;
-import edu.wpi.first.math.geometry.Rotation3d;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Twist2d;
+import edu.wpi.first.math.geometry.*;
 import edu.wpi.first.math.interpolation.TimeInterpolatableBuffer;
 import edu.wpi.first.math.kinematics.SwerveDriveKinematics;
 import edu.wpi.first.math.kinematics.SwerveModulePosition;
@@ -17,6 +13,7 @@ import edu.wpi.first.math.numbers.N3;
 import frc.robot.vision.RobotPoseObservation;
 import frc.robot.poseestimator.IPoseEstimator;
 import frc.robot.poseestimator.OdometryData;
+import frc.utils.angle2d.Angle2d;
 import frc.utils.buffers.RingBuffer.RingBuffer;
 import frc.utils.math.StatisticsMath;
 import frc.utils.pose.PoseUtil;
@@ -30,9 +27,9 @@ public class WPILibPoseEstimatorWrapper implements IPoseEstimator {
 	private final SwerveDriveKinematics kinematics;
 	private final Odometry<SwerveModulePosition[]> odometryEstimator;
 	private final PoseEstimator<SwerveModulePosition[]> poseEstimator;
-	private final RingBuffer<Rotation2d> poseToIMUYawDifferenceBuffer;
-	private final TimeInterpolatableBuffer<Rotation2d> imuYawBuffer;
-	private final TimeInterpolatableBuffer<Translation2d> imuXYAccelerationGBuffer;
+	private final RingBuffer<Angle2d> poseToIMUYawDifferenceBuffer;
+	private final TimeInterpolatableBuffer<Angle2d> imuYawBuffer;
+	private final TimeInterpolatableBuffer<Translation3d> imu3DAccelerationGBuffer;
 	private RobotPoseObservation lastVisionObservation;
 	private OdometryData lastOdometryData;
 	private boolean isIMUOffsetCalibrated;
@@ -43,14 +40,14 @@ public class WPILibPoseEstimatorWrapper implements IPoseEstimator {
 		SwerveModulePosition[] initialModulePositions,
 		SwerveModuleState[] initialModuleStates,
 		Rotation3d initialIMUOrientation,
-		Translation2d initialIMUXYAccelerationG,
+		Translation3d initialIMU3DAccelerationG,
 		double initialTimestampSeconds
 	) {
 		this.logPath = logPath;
 		this.kinematics = kinematics;
 		this.odometryEstimator = new Odometry<>(
 			kinematics,
-			Rotation2d.fromRadians(initialIMUOrientation.getZ()),
+			Angle2d.fromRadians(initialIMUOrientation.getZ()).toRotation2d(),
 			initialModulePositions,
 			WPILibPoseEstimatorConstants.STARTING_ODOMETRY_POSE
 		);
@@ -65,13 +62,13 @@ public class WPILibPoseEstimatorWrapper implements IPoseEstimator {
 			initialModulePositions,
 			initialModuleStates,
 			Optional.of(initialIMUOrientation),
-			Optional.of(initialIMUXYAccelerationG)
+			Optional.of(initialIMU3DAccelerationG)
 		);
 		this.isIMUOffsetCalibrated = false;
 		this.poseToIMUYawDifferenceBuffer = new RingBuffer<>(WPILibPoseEstimatorConstants.POSE_TO_IMU_YAW_DIFFERENCE_BUFFER_SIZE);
 		this.imuYawBuffer = TimeInterpolatableBuffer.createBuffer(WPILibPoseEstimatorConstants.IMU_YAW_BUFFER_SIZE_SECONDS);
-		this.imuXYAccelerationGBuffer = TimeInterpolatableBuffer
-			.createBuffer(WPILibPoseEstimatorConstants.IMU_XY_ACCELERATION_G_BUFFER_SIZE_SECONDS);
+		this.imu3DAccelerationGBuffer = TimeInterpolatableBuffer
+			.createBuffer(WPILibPoseEstimatorConstants.IMU_3D_ACCELERATION_G_BUFFER_SIZE_SECONDS);
 	}
 
 
@@ -105,22 +102,25 @@ public class WPILibPoseEstimatorWrapper implements IPoseEstimator {
 				new Rotation3d(
 					lastOdometryData.getIMUOrientation().get().getX(),
 					lastOdometryData.getIMUOrientation().get().getY(),
-					Rotation2d.fromRadians(lastOdometryData.getIMUOrientation().get().getZ())
-						.plus(Rotation2d.fromRadians(changeInPose.dtheta))
+					Angle2d.fromRadians(lastOdometryData.getIMUOrientation().get().getZ())
+						.plus(Angle2d.fromRadians(changeInPose.dtheta))
 						.getRadians()
 				)
 			);
 		}
 
-		poseEstimator
-			.updateWithTime(data.getTimestampSeconds(), Rotation2d.fromRadians(data.getIMUOrientation().get().getZ()), data.getWheelPositions());
-		imuYawBuffer.addSample(data.getTimestampSeconds(), Rotation2d.fromRadians(data.getIMUOrientation().get().getZ()));
-		data.getIMUXYAccelerationG().ifPresent((acceleration) -> imuXYAccelerationGBuffer.addSample(data.getTimestampSeconds(), acceleration));
+		poseEstimator.updateWithTime(
+			data.getTimestampSeconds(),
+			Angle2d.fromRadians(data.getIMUOrientation().get().getZ()).toRotation2d(),
+			data.getWheelPositions()
+		);
+		imuYawBuffer.addSample(data.getTimestampSeconds(), Angle2d.fromRadians(data.getIMUOrientation().get().getZ()));
+		data.getIMU3DAccelerationG().ifPresent((acceleration) -> imu3DAccelerationGBuffer.addSample(data.getTimestampSeconds(), acceleration));
 
 		lastOdometryData.setWheelPositions(data.getWheelPositions());
 		lastOdometryData.setWheelStates(data.getWheelStates());
 		lastOdometryData.setIMUOrientation(data.getIMUOrientation());
-		lastOdometryData.setIMUXYAcceleration(data.getIMUXYAccelerationG());
+		lastOdometryData.setIMU3DAcceleration(data.getIMU3DAccelerationG());
 		lastOdometryData.setTimestamp(data.getTimestampSeconds());
 	}
 
@@ -136,7 +136,7 @@ public class WPILibPoseEstimatorWrapper implements IPoseEstimator {
 		Logger.recordOutput(logPath + "/lastPoseResetTo", poseMeters);
 
 		poseEstimator.resetPosition(
-			Rotation2d.fromRadians(odometryData.getIMUOrientation().orElse(Rotation3d.kZero).getZ()),
+			Angle2d.fromRadians(odometryData.getIMUOrientation().orElse(Rotation3d.kZero).getZ()).toRotation2d(),
 			odometryData.getWheelPositions(),
 			poseMeters
 		);
@@ -144,9 +144,9 @@ public class WPILibPoseEstimatorWrapper implements IPoseEstimator {
 		poseToIMUYawDifferenceBuffer.clear();
 		imuYawBuffer.addSample(
 			odometryData.getTimestampSeconds(),
-			Rotation2d.fromRadians(odometryData.getIMUOrientation().orElse(Rotation3d.kZero).getZ())
+			Angle2d.fromRadians(odometryData.getIMUOrientation().orElse(Rotation3d.kZero).getZ())
 		);
-		imuXYAccelerationGBuffer.addSample(odometryData.getTimestampSeconds(), odometryData.getIMUXYAccelerationG().orElse(Translation2d.kZero));
+		imu3DAccelerationGBuffer.addSample(odometryData.getTimestampSeconds(), odometryData.getIMU3DAccelerationG().orElse(Translation3d.kZero));
 	}
 
 	@Override
@@ -155,8 +155,8 @@ public class WPILibPoseEstimatorWrapper implements IPoseEstimator {
 	}
 
 	@Override
-	public void setHeading(Rotation2d newHeading) {
-		poseEstimator.resetRotation(newHeading);
+	public void setHeading(Angle2d newHeading) {
+		poseEstimator.resetRotation(newHeading.toRotation2d());
 		poseToIMUYawDifferenceBuffer.clear();
 	}
 
@@ -177,21 +177,24 @@ public class WPILibPoseEstimatorWrapper implements IPoseEstimator {
 		Logger.recordOutput(logPath + "/lastOdometryUpdate", lastOdometryData.getTimestampSeconds());
 		Logger.recordOutput(logPath + "/isIMUOffsetCalibrated", isIMUOffsetCalibrated);
 
-		lastOdometryData.getIMUXYAccelerationG()
+		lastOdometryData.getIMU3DAccelerationG()
 			.ifPresent(
-				(imuXYAcceleration) -> Logger.recordOutput(
-					logPath + "/isColliding",
-					PoseUtil.getIsColliding(imuXYAcceleration, WPILibPoseEstimatorConstants.MINIMUM_COLLISION_IMU_ACCELERATION_G)
+				(imu3DAcceleration) -> Logger.recordOutput(
+					logPath + "/isAccelerationDetectingCollision",
+					PoseUtil.isAccelerationDetectingCollision(
+						imu3DAcceleration.toTranslation2d(),
+						WPILibPoseEstimatorConstants.MINIMUM_COLLISION_IMU_ACCELERATION_G
+					)
 				)
 			);
 
 		lastOdometryData.getIMUOrientation()
 			.ifPresent(
 				(imuOrientation) -> Logger.recordOutput(
-					logPath + "/isTilted",
-					PoseUtil.getIsTilted(
-						Rotation2d.fromRadians(imuOrientation.getX()),
-						Rotation2d.fromRadians(imuOrientation.getY()),
+					logPath + "/isRobotTilted",
+					PoseUtil.isTilted(
+						Angle2d.fromRadians(imuOrientation.getX()),
+						Angle2d.fromRadians(imuOrientation.getY()),
 						WPILibPoseEstimatorConstants.MINIMUM_TILT_IMU_ROLL,
 						WPILibPoseEstimatorConstants.MINIMUM_TILT_IMU_PITCH
 					)
@@ -199,11 +202,12 @@ public class WPILibPoseEstimatorWrapper implements IPoseEstimator {
 			);
 
 		Logger.recordOutput(
-			logPath + "/isSkidding",
-			PoseUtil.getIsSkidding(
+			logPath + "/areModulesSkidding",
+			PoseUtil.areModulesSkidding(
 				kinematics,
 				lastOdometryData.getWheelStates(),
-				WPILibPoseEstimatorConstants.MINIMUM_SKID_ROBOT_TO_MODULE_VELOCITY_DIFFERENCE_METERS_PER_SECOND
+				WPILibPoseEstimatorConstants.MINIMUM_SKID_ROBOT_TO_MODULE_VELOCITY_DIFFERENCE_METERS_PER_SECOND,
+				WPILibPoseEstimatorConstants.MAXIMUM_NEGLIGIBLE_VECTOR_NORM
 			)
 		);
 	}
@@ -224,7 +228,7 @@ public class WPILibPoseEstimatorWrapper implements IPoseEstimator {
 	}
 
 	private void updateIsIMUOffsetCalibrated() {
-		double poseToIMUYawDifferenceStdDev = StatisticsMath.calculateStandardDeviations(poseToIMUYawDifferenceBuffer, Rotation2d::getRadians);
+		double poseToIMUYawDifferenceStdDev = StatisticsMath.calculateStandardDeviations(poseToIMUYawDifferenceBuffer, Angle2d::getRadians);
 		isIMUOffsetCalibrated = poseToIMUYawDifferenceStdDev < WPILibPoseEstimatorConstants.MAX_POSE_TO_IMU_YAW_DIFFERENCE_STD_DEV
 			&& poseToIMUYawDifferenceBuffer.isFull();
 		Logger.recordOutput(logPath + "/poseToIMUOffsetStdDev", poseToIMUYawDifferenceStdDev);
@@ -245,10 +249,12 @@ public class WPILibPoseEstimatorWrapper implements IPoseEstimator {
 	}
 
 	private Matrix<N3, N1> getCollisionCompensatedVisionStdDevs(RobotPoseObservation visionObservation) {
-		boolean isColliding = imuXYAccelerationGBuffer.getSample(visionObservation.timestampSeconds())
+		boolean isColliding = imu3DAccelerationGBuffer.getSample(visionObservation.timestampSeconds())
 			.map(
-				(imuAccelerationG) -> PoseUtil
-					.getIsColliding(imuAccelerationG, WPILibPoseEstimatorConstants.MINIMUM_COLLISION_IMU_ACCELERATION_G)
+				(imuAccelerationG) -> PoseUtil.isAccelerationDetectingCollision(
+					imuAccelerationG.toTranslation2d(),
+					WPILibPoseEstimatorConstants.MINIMUM_COLLISION_IMU_ACCELERATION_G
+				)
 			)
 			.orElse(false);
 
@@ -259,9 +265,9 @@ public class WPILibPoseEstimatorWrapper implements IPoseEstimator {
 			: visionObservation.stdDevs().asColumnVector();
 	}
 
-	private Optional<Rotation2d> getEstimatedPoseToIMUYawDifference(Optional<Rotation2d> gyroYaw, double timestampSeconds) {
+	private Optional<Angle2d> getEstimatedPoseToIMUYawDifference(Optional<Angle2d> gyroYaw, double timestampSeconds) {
 		return getEstimatedPoseAtTimestamp(timestampSeconds)
-			.flatMap(estimatedPose -> gyroYaw.map(yaw -> estimatedPose.getRotation().minus(yaw)));
+			.flatMap(estimatedPose -> gyroYaw.map(yaw -> Angle2d.fromRotation2d(estimatedPose.getRotation().minus(yaw.toRotation2d()))));
 	}
 
 	private Pose2d getPredictedOdometryPose() {
