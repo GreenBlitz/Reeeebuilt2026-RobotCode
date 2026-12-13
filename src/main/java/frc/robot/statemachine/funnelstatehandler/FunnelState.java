@@ -11,7 +11,8 @@ public enum FunnelState {
 	OUTTAKE(Angle2d.fromRotations(Double.NaN), -9.6, -8),
 	ROLL_UNTIL_SENSOR(Angle2d.fromRotations(70), 4.8, 4),
 	OUTTAKE_SHOOT(Angle2d.fromRotations(80), -9.6, -8),
-	CALIBRATION;
+	CALIBRATION,
+	FRIENDS_SHOOT(Angle2d.fromRotations(20), 2.5, 2.5);
 
 	private final Angle2d magazineVelocity;
 	private final double conveyorVoltage;

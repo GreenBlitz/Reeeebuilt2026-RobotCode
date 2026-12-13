@@ -12,6 +12,7 @@ import frc.robot.subsystems.GBSubsystem;
 import frc.robot.subsystems.swerve.Swerve;
 import frc.robot.subsystems.swerve.states.SwerveState;
 import frc.robot.subsystems.swerve.states.aimassist.AimAssist;
+import frc.utils.angle2d.Angle2d;
 import frc.utils.utilcommands.CommandUtils;
 import org.littletonrobotics.junction.Logger;
 
@@ -137,6 +138,19 @@ public class RobotCommander extends GBSubsystem {
 		);
 		Command wantedCommand = command.deadlineFor(swerveDriveCommand);
 		return asSubsystemCommand(wantedCommand, state);
+	}
+
+	public Command driveWithFriends(RobotState state, Angle2d turretAngle) {
+		Command swerveDriveCommand = swerve.getCommandsBuilder().driveByDriversInputs(state.getSwerveState());
+		Command wantedCommand = friendsShoot(turretAngle).deadlineFor(swerveDriveCommand);
+		return asSubsystemCommand(wantedCommand, state);
+	}
+
+	private Command friendsShoot(Angle2d turretAngle) {
+		return asSubsystemCommand(
+				new ParallelCommandGroup(shooterStateHandler.friends(turretAngle), funnelStateHandler.setState(FunnelState.FRIENDS_SHOOT)),
+				RobotState.PASS
+		);
 	}
 
 	public Command driveWithChangingState(RobotState state, Command command, Supplier<SwerveState> swerveState) {

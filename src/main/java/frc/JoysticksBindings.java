@@ -1,5 +1,6 @@
 package frc;
 
+import edu.wpi.first.math.geometry.Pose2d;
 import frc.utils.angle2d.Angle2d;
 import edu.wpi.first.wpilibj.GenericHID;
 import edu.wpi.first.wpilibj2.command.*;
@@ -96,6 +97,13 @@ public class JoysticksBindings {
 		).onTrue(preShiftEndJoystickRumble(usedJoystick));
 
 		usedJoystick.A.onTrue(driveActionChooser(robot));
+
+
+		usedJoystick.POV_UP.onTrue(robot.getRobotCommander().driveWithFriends(RobotState.SCORE, Angle2d.fromDegrees(0)));
+		usedJoystick.POV_LEFT.onTrue(robot.getRobotCommander().driveWithFriends(RobotState.SCORE, Angle2d.fromDegrees(50)));
+		usedJoystick.POV_RIGHT.onTrue(robot.getRobotCommander().driveWithFriends(RobotState.SCORE, Angle2d.fromDegrees(-50)));
+
+		usedJoystick.X.onTrue(new InstantCommand(() -> robot.getPoseEstimator().resetPose(new Pose2d())));
 
 		// Shoot & Pass...
 		usedJoystick.R1.onTrue(
