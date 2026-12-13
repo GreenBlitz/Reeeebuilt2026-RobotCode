@@ -28,28 +28,8 @@ public class IntakeStateHandler extends StateHandler<IntakeState> {
 	@Override
 	public void runByState(IntakeState state) {
 		switch (state) {
-			case CALIBRATION -> {
-				pivotStateHandler.setState(PivotState.CALIBRATION);
-				intakeRollersStateHandler.setState(IntakeRollersState.CALIBRATION);
-			}
-			case STAY_IN_PLACE -> {
-				pivotStateHandler.setState(PivotState.STAY_IN_PLACE);
-				intakeRollersStateHandler.setState(IntakeRollersState.STOP);
-			}
-			case INTAKE -> {
-				pivotStateHandler.setState(PivotState.INTAKE);
-				intakeRollersStateHandler.setState(IntakeRollersState.INTAKE);
-			}
-			case OUTTAKE -> {
-				pivotStateHandler.setState(PivotState.OUTTAKE);
-				intakeRollersStateHandler.setState(IntakeRollersState.OUTTAKE);
-			}
-			case RESET_PIVOT -> pivotStateHandler.setState(PivotState.RESET);
-			case CLOSED -> {
-				pivotStateHandler.setState(PivotState.CLOSED);
-				intakeRollersStateHandler.setState(IntakeRollersState.CLOSED);
-			}
 			case SLOW_CLOSE -> CommandScheduler.getInstance().schedule(slowClose());
+			default -> setSubsystemStates(state);
 		}
 	}
 
@@ -69,4 +49,10 @@ public class IntakeStateHandler extends StateHandler<IntakeState> {
 	}
 
 	public void periodic() {}
+
+	private void setSubsystemStates(IntakeState state) {
+		state.getPivotState().ifPresent(pivotStateHandler::setState);
+		state.getRollersState().ifPresent(intakeRollersStateHandler::setState);
+	}
+
 }

@@ -1,31 +1,34 @@
 package frc.robot.statemachine.intakestatehandler;
 
-import edu.wpi.first.math.geometry.Rotation2d;
+import frc.robot.statemachine.subsystemstatehandlers.intakerollersstatehandler.IntakeRollersState;
+import frc.robot.statemachine.subsystemstatehandlers.pivotstatehandler.PivotState;
+
+import java.util.Optional;
 
 public enum IntakeState {
 
-	CLOSED(Rotation2d.fromDegrees(97), 0.3),
-	SLOW_CLOSE(Rotation2d.fromDegrees(Double.NaN), 0.3),
-	INTAKE(Rotation2d.fromDegrees(32), 0.9),
-	OUTTAKE(Rotation2d.fromDegrees(32), -0.9),
-	RESET_PIVOT(Rotation2d.fromRotations(Double.NaN), Double.NaN),
-	CALIBRATION(Rotation2d.fromRotations(Double.NaN), Double.NaN),
-	STAY_IN_PLACE(Rotation2d.fromRotations(Double.NaN), Double.NaN);
+	CLOSED(Optional.of(PivotState.CLOSED), Optional.of(IntakeRollersState.CLOSED)),
+	SLOW_CLOSE(Optional.of(PivotState.SLOW_CLOSE), Optional.of(IntakeRollersState.CLOSED)),
+	INTAKE(Optional.of(PivotState.INTAKE), Optional.of(IntakeRollersState.INTAKE)),
+	OUTTAKE(Optional.of(PivotState.OUTTAKE), Optional.of(IntakeRollersState.OUTTAKE)),
+	RESET_PIVOT(Optional.of(PivotState.RESET), Optional.empty()),
+	CALIBRATION(Optional.of(PivotState.CALIBRATION), Optional.of(IntakeRollersState.CALIBRATION)),
+	STAY_IN_PLACE(Optional.of(PivotState.STAY_IN_PLACE), Optional.of(IntakeRollersState.STOP));
 
-	private final Rotation2d pivotPosition;
-	private final double intakePower;
+	private final Optional<PivotState> pivotState;
+	private final Optional<IntakeRollersState> rollersState;
 
-	IntakeState(Rotation2d pivotPosition, double intakePower) {
-		this.pivotPosition = pivotPosition;
-		this.intakePower = intakePower;
+	IntakeState(Optional<PivotState> pivotState, Optional<IntakeRollersState> rollersState) {
+		this.pivotState = pivotState;
+		this.rollersState = rollersState;
 	}
 
-	public Rotation2d getPivotPosition() {
-		return pivotPosition;
+	public Optional<PivotState> getPivotState() {
+		return pivotState;
 	}
 
-	public double getIntakePower() {
-		return intakePower;
+	public Optional<IntakeRollersState> getRollersState() {
+		return rollersState;
 	}
 
 }
