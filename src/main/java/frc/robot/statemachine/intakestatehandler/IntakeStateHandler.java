@@ -3,6 +3,7 @@ package frc.robot.statemachine.intakestatehandler;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.wpilibj2.command.*;
 import frc.robot.Robot;
+import frc.robot.statemachine.StateHandler;
 import frc.robot.subsystems.arm.Arm;
 import frc.robot.subsystems.constants.intakeRollers.IntakeRollerConstants;
 import frc.robot.subsystems.constants.pivot.PivotConstants;
@@ -10,29 +11,37 @@ import frc.robot.subsystems.roller.Roller;
 import frc.utils.LoggedNetworkRotation2d;
 import frc.utils.driverstation.DriverStationUtil;
 import org.littletonrobotics.junction.Logger;
-import org.littletonrobotics.junction.networktables.LoggedNetworkNumber;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 
-public class IntakeStateHandler {
+public class IntakeStateHandler extends StateHandler<IntakeState> {
 
 	private final Arm pivot;
 	private final Roller rollers;
 	private boolean hasPivotBeenReset;
-	private final String logPath;
-	private final LoggedNetworkNumber rollersCalibrationPower = new LoggedNetworkNumber("Tunable/IntakeRollerPower");
 	private final LoggedNetworkRotation2d pivotCalibrationPosition = new LoggedNetworkRotation2d("Tunable/PivotPosition", new Rotation2d());
 
-	private IntakeState currentState;
 	private BooleanSupplier isOpenPivotHarder;
 
-	public IntakeStateHandler(Arm pivot, Roller rollers, String logPath) {
+	public IntakeStateHandler(Arm pivot, Roller rollers, String logPath, IntakeState startingState) {
+		super(logPath, startingState);
 		this.pivot = pivot;
 		this.rollers = rollers;
 		this.hasPivotBeenReset = Robot.ROBOT_TYPE.isSimulation();
-		this.logPath = logPath + "/IntakeStateHandler";
-		this.currentState = IntakeState.STAY_IN_PLACE;
 		this.isOpenPivotHarder = () -> false;
+	}
+
+	@Override
+	public void runByState(IntakeState state) {
+		switch (state) {
+			case CALIBRATION -> calibration();
+			case STAY_IN_PLACE -> stayInPlace();
+			case INTAKE -> intake();
+			case OUTTAKE -> outtake();
+			case RESET_PIVOT -> resetPivot();
+			case CLOSED -> close();
+			case SLOW_CLOSE -> slowClose();
+		}
 	}
 
 	public void setIntakeButtonsSuppliers(BooleanSupplier openPivotLocked) {
@@ -62,7 +71,7 @@ public class IntakeStateHandler {
 						() -> new ConditionalCommand(
 							setState(IntakeState.INTAKE),
 							setState(IntakeState.CLOSED),
-							() -> currentState != IntakeState.INTAKE
+							() -> getCurrentState() != IntakeState.INTAKE
 						),
 						Set.of(pivot, rollers)
 					)
@@ -117,24 +126,9 @@ public class IntakeStateHandler {
 		);
 	}
 
-	public Command setState(IntakeState intakeState) {
-		return new ParallelCommandGroup(
-			new InstantCommand(() -> Logger.recordOutput(logPath + "/CurrentState", intakeState.name())),
-			new InstantCommand(() -> currentState = intakeState),
-			switch (intakeState) {
-				case CALIBRATION -> calibration();
-				case STAY_IN_PLACE -> stayInPlace();
-				case INTAKE -> intake();
-				case OUTTAKE -> outtake();
-				case RESET_PIVOT -> resetPivot();
-				case CLOSED -> close();
-				case SLOW_CLOSE -> slowClose();
-			}
-		);
-	}
-
 	public void periodic() {
-		Logger.recordOutput(logPath + "/IsOpenPivotHarder", isOpenPivotHarder.getAsBoolean());
+		super.log();
+		Logger.recordOutput(getLogPath() + "/IsOpenPivotHarder", isOpenPivotHarder.getAsBoolean());
 
 		if (!hasPivotBeenReset() && pivot.getCurrent() > PivotConstants.CURRENT_THRESHOLD_TO_RESET_POSITION) {
 			hasPivotBeenReset = true;
@@ -144,16 +138,11 @@ public class IntakeStateHandler {
 			pivot.setPosition(PivotConstants.MAXIMUM_POSITION);
 		}
 
-		Logger.recordOutput(logPath + "/HasPivotBeenReset", hasPivotBeenReset());
-		Logger.recordOutput(logPath + "/CurrentState", currentState);
+		Logger.recordOutput(getLogPath() + "/HasPivotBeenReset", hasPivotBeenReset());
 	}
 
 	public boolean hasPivotBeenReset() {
 		return hasPivotBeenReset;
-	}
-
-	public IntakeState getCurrentState() {
-		return currentState;
 	}
 
 }
