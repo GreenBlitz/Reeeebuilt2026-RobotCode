@@ -13,7 +13,10 @@ public abstract class StateHandler<T extends Enum<T>> {
 
 	public StateHandler(String logPath, T startingState) {
 		this.logPath = logPath;
-		this.stateCommand = new RunCommand(() -> runByState(getCurrentState()));
+		this.stateCommand = new RunCommand(() -> {
+			runByState(getCurrentState());
+			log();
+		});
 		this.currentState = startingState;
 		CommandScheduler.getInstance().schedule(stateCommand);
 	}
@@ -30,7 +33,7 @@ public abstract class StateHandler<T extends Enum<T>> {
 		currentState = state;
 	}
 
-	public void log() {
+	private void log() {
 		Logger.recordOutput(getLogPath() + "/currentState", getCurrentState().name());
 	}
 

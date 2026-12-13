@@ -1,6 +1,5 @@
 package frc.robot.statemachine.intakestatehandler;
 
-import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.wpilibj2.command.*;
 import frc.robot.Robot;
 import frc.robot.statemachine.StateHandler;
@@ -8,9 +7,7 @@ import frc.robot.subsystems.arm.Arm;
 import frc.robot.subsystems.constants.intakeRollers.IntakeRollerConstants;
 import frc.robot.subsystems.constants.pivot.PivotConstants;
 import frc.robot.subsystems.roller.Roller;
-import frc.utils.LoggedNetworkRotation2d;
 import frc.utils.driverstation.DriverStationUtil;
-import org.littletonrobotics.junction.Logger;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 
@@ -19,7 +16,6 @@ public class IntakeStateHandler extends StateHandler<IntakeState> {
 	private final Arm pivot;
 	private final Roller rollers;
 	private boolean hasPivotBeenReset;
-	private final LoggedNetworkRotation2d pivotCalibrationPosition = new LoggedNetworkRotation2d("Tunable/PivotPosition", new Rotation2d());
 
 	private BooleanSupplier isOpenPivotHarder;
 
@@ -128,21 +124,7 @@ public class IntakeStateHandler extends StateHandler<IntakeState> {
 
 	public void periodic() {
 		super.log();
-		Logger.recordOutput(getLogPath() + "/IsOpenPivotHarder", isOpenPivotHarder.getAsBoolean());
-
-		if (!hasPivotBeenReset() && pivot.getCurrent() > PivotConstants.CURRENT_THRESHOLD_TO_RESET_POSITION) {
-			hasPivotBeenReset = true;
-		}
-
-		if (PivotConstants.MAXIMUM_POSITION.getRadians() < pivot.getPosition().getRadians() && !hasPivotBeenReset()) {
-			pivot.setPosition(PivotConstants.MAXIMUM_POSITION);
-		}
-
-		Logger.recordOutput(getLogPath() + "/HasPivotBeenReset", hasPivotBeenReset());
 	}
 
-	public boolean hasPivotBeenReset() {
-		return hasPivotBeenReset;
-	}
 
 }

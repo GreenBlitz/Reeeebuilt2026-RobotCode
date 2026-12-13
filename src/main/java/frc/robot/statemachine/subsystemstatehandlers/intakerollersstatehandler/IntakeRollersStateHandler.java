@@ -20,9 +20,9 @@ public class IntakeRollersStateHandler extends StateHandler<IntakeRollersState> 
 		CommandScheduler.getInstance().schedule(switch (state) {
 			case CALIBRATION -> commandsBuilder.setPower(calibrationPower::get);
 			case STOP -> commandsBuilder.stop();
-			case INTAKE -> commandsBuilder.setPower(0.9);
-			case OUTTAKE -> commandsBuilder.setPower(-0.9);
-			case INTAKE_CLOSED -> commandsBuilder.setPower(0.3);
+			case INTAKE -> commandsBuilder.setPower(IntakeRollersState.INTAKE.getPower());
+			case OUTTAKE -> commandsBuilder.setPower(IntakeRollersState.OUTTAKE.getPower());
+			case INTAKE_CLOSED -> commandsBuilder.setPower(IntakeRollersState.INTAKE_CLOSED.getPower());
 		});
 	}
 
