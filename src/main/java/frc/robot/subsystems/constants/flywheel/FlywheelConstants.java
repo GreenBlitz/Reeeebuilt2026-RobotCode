@@ -75,7 +75,7 @@ public class FlywheelConstants {
 		return new TalonFXRollerBuilder().withFeedbackConfigs(FEEDBACK_CONFIGS)
 			.withSupplyCurrentLimit(CURRENT_LIMIT)
 			.withTalonFXFollowerConfig(FOLLOWER_CONFIG)
-			.withSimulationConstants(new RollerSimulationConstants(MOMENT_OF_INERTIA, RollerSimulationConstants.RollerType.SIMPLE))
+			.withSimulationConstants(new RollerSimulationConstants(MOMENT_OF_INERTIA, RollerSimulationConstants.RollerType.FLYWHEEL))
 			.withInverted(IS_MASTER_INVERTED)
 			.withSysIdRoutineConfig(SYSID)
 			.buildVelocityRoller(LOG_PATH, IDs.TalonFXIDs.FLYWHEEL, REAL_SLOT, SIMULATION_SLOT);
