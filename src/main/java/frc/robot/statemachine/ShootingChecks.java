@@ -1,7 +1,7 @@
 package frc.robot.statemachine;
 
 import edu.wpi.first.math.MathUtil;
-import edu.wpi.first.math.geometry.Rotation2d;
+import frc.utils.angle2d.Angle2d;
 import edu.wpi.first.math.geometry.Translation2d;
 import frc.constants.field.Field;
 import frc.robot.Robot;
@@ -46,9 +46,9 @@ public class ShootingChecks {
 	}
 
 	private static boolean isTurretAtTargetPosition(
-		Rotation2d turretPosition,
-		Rotation2d targetTurretPosition,
-		Rotation2d turretTolerance,
+		Angle2d turretPosition,
+		Angle2d targetTurretPosition,
+		Angle2d turretTolerance,
 		String logPath
 	) {
 		boolean isTurretAtPosition = MathUtil
@@ -58,9 +58,9 @@ public class ShootingChecks {
 	}
 
 	private static boolean isFlywheelAtVelocity(
-		Rotation2d flywheelVelocityRPS,
-		Rotation2d targetFlywheelVelocityRPS,
-		Rotation2d flywheelVelocityToleranceRPS,
+		Angle2d flywheelVelocityRPS,
+		Angle2d targetFlywheelVelocityRPS,
+		Angle2d flywheelVelocityToleranceRPS,
 		String logPath
 	) {
 		boolean isFlywheelAtVelocity = isNear(
@@ -72,7 +72,7 @@ public class ShootingChecks {
 		return isFlywheelAtVelocity;
 	}
 
-	private static boolean isHoodAtPosition(Rotation2d hoodPosition, Rotation2d targetHoodPosition, Rotation2d hoodTolerance, String logPath) {
+	private static boolean isHoodAtPosition(Angle2d hoodPosition, Angle2d targetHoodPosition, Angle2d hoodTolerance, String logPath) {
 		boolean isHoodAtPosition = MathUtil.isNear(targetHoodPosition.getDegrees(), hoodPosition.getDegrees(), hoodTolerance.getDegrees());
 		Logger.recordOutput(logPath + "/IsHoodAtPosition", isHoodAtPosition);
 		return isHoodAtPosition;
@@ -80,9 +80,9 @@ public class ShootingChecks {
 
 	private static boolean isReadyToShoot(
 		Robot robot,
-		Rotation2d flywheelVelocityToleranceRPS,
-		Rotation2d hoodPositionTolerance,
-		Rotation2d turretTolerance,
+		Angle2d flywheelVelocityToleranceRPS,
+		Angle2d hoodPositionTolerance,
+		Angle2d turretTolerance,
 		double maxShootingDistanceFromTargetMeters,
 		Translation2d targetTranslation,
 		String actionLogPath
@@ -127,9 +127,9 @@ public class ShootingChecks {
 
 	private static boolean canContinueShooting(
 		Robot robot,
-		Rotation2d flywheelVelocityToleranceRPS,
-		Rotation2d hoodPositionTolerance,
-		Rotation2d turretTolerance,
+		Angle2d flywheelVelocityToleranceRPS,
+		Angle2d hoodPositionTolerance,
+		Angle2d turretTolerance,
 		double maxShootingDistanceFromTargetMeters,
 		Translation2d target,
 		String actionLogPath
@@ -170,8 +170,8 @@ public class ShootingChecks {
 
 	public static boolean calibrationIsReadyToShoot(
 		Robot robot,
-		Rotation2d flywheelVelocityToleranceRPS,
-		Rotation2d hoodPositionTolerance,
+		Angle2d flywheelVelocityToleranceRPS,
+		Angle2d hoodPositionTolerance,
 		String actionLogPath
 	) {
 		String logPath = shootingChecksLogPath + "/CalibrationIsReadyTo" + actionLogPath;
@@ -195,8 +195,8 @@ public class ShootingChecks {
 
 	public static boolean calibrationCanContinueShooting(
 		Robot robot,
-		Rotation2d flywheelVelocityToleranceRPS,
-		Rotation2d hoodPositionTolerance,
+		Angle2d flywheelVelocityToleranceRPS,
+		Angle2d hoodPositionTolerance,
 		String actionLogPath
 	) {
 		String logPath = shootingChecksLogPath + "/CalibrationCanContinue" + actionLogPath;
@@ -220,9 +220,9 @@ public class ShootingChecks {
 
 	public static boolean isReadyToScore(
 		Robot robot,
-		Rotation2d flywheelVelocityToleranceRPS,
-		Rotation2d hoodPositionTolerance,
-		Rotation2d turretTolerance,
+		Angle2d flywheelVelocityToleranceRPS,
+		Angle2d hoodPositionTolerance,
+		Angle2d turretTolerance,
 		double maxShootingDistanceFromTargetMeters
 	) {
 		boolean isReadyToShoot = isReadyToShoot(
@@ -247,9 +247,9 @@ public class ShootingChecks {
 
 	public static boolean isReadyToPass(
 		Robot robot,
-		Rotation2d flywheelVelocityToleranceRPS,
-		Rotation2d hoodPositionTolerance,
-		Rotation2d turretTolerance,
+		Angle2d flywheelVelocityToleranceRPS,
+		Angle2d hoodPositionTolerance,
+		Angle2d turretTolerance,
 		double maxShootingDistanceFromTargetMeters
 	) {
 		boolean isReadyToShoot = isReadyToShoot(
@@ -273,9 +273,9 @@ public class ShootingChecks {
 
 	public static boolean canContinueScoring(
 		Robot robot,
-		Rotation2d flywheelVelocityToleranceRPS,
-		Rotation2d hoodPositionTolerance,
-		Rotation2d turretTolerance,
+		Angle2d flywheelVelocityToleranceRPS,
+		Angle2d hoodPositionTolerance,
+		Angle2d turretTolerance,
 		double maxShootingDistanceFromTargetMeters
 	) {
 		boolean canContinueShooting = canContinueShooting(
@@ -302,9 +302,9 @@ public class ShootingChecks {
 
 	public static boolean canContinuePassing(
 		Robot robot,
-		Rotation2d flywheelVelocityToleranceRPS,
-		Rotation2d hoodPositionTolerance,
-		Rotation2d headingTolerance,
+		Angle2d flywheelVelocityToleranceRPS,
+		Angle2d hoodPositionTolerance,
+		Angle2d headingTolerance,
 		double maxShootingDistanceFromTargetMeters
 	) {
 		boolean canContinueShooting = canContinueShooting(

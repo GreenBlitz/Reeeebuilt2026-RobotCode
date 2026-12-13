@@ -6,7 +6,6 @@ import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.controls.*;
 import com.ctre.phoenix6.signals.InvertedValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
-import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.system.plant.DCMotor;
 import edu.wpi.first.math.system.plant.LinearSystemId;
 import edu.wpi.first.wpilibj.simulation.SingleJointedArmSim;
@@ -25,6 +24,7 @@ import frc.robot.hardware.phoenix6.request.Phoenix6RequestBuilder;
 import frc.robot.hardware.phoenix6.signal.Phoenix6AngleSignal;
 import frc.robot.hardware.phoenix6.signal.Phoenix6SignalBuilder;
 import frc.utils.AngleUnit;
+import frc.utils.angle2d.Angle2d;
 
 public class TalonFXArmBuilder {
 
@@ -92,13 +92,13 @@ public class TalonFXArmBuilder {
 		return this;
 	}
 
-	public TalonFXArmBuilder withForwardSoftwareLimit(Rotation2d forwardSoftwareLimit) {
+	public TalonFXArmBuilder withForwardSoftwareLimit(Angle2d forwardSoftwareLimit) {
 		config.SoftwareLimitSwitch.ForwardSoftLimitThreshold = forwardSoftwareLimit.getRotations();
 		config.SoftwareLimitSwitch.ForwardSoftLimitEnable = true;
 		return this;
 	}
 
-	public TalonFXArmBuilder withReverseSoftwareLimit(Rotation2d reverseSoftwareLimit) {
+	public TalonFXArmBuilder withReverseSoftwareLimit(Angle2d reverseSoftwareLimit) {
 		config.SoftwareLimitSwitch.ReverseSoftLimitThreshold = reverseSoftwareLimit.getRotations();
 		config.SoftwareLimitSwitch.ReverseSoftLimitEnable = true;
 		return this;
@@ -106,6 +106,11 @@ public class TalonFXArmBuilder {
 
 	public TalonFXArmBuilder withSimulationConstants(ArmSimulationConstants simulationConstants) {
 		this.simulationConstants = simulationConstants;
+		return this;
+	}
+
+	public TalonFXArmBuilder withContinuousWrap(boolean enabled) {
+		config.ClosedLoopGeneral.ContinuousWrap = enabled;
 		return this;
 	}
 
@@ -122,8 +127,8 @@ public class TalonFXArmBuilder {
 	public DynamicMotionMagicArm buildDynamicMotionMagicArm(
 		String logPath,
 		Phoenix6DeviceID deviceID,
-		Rotation2d maxVelocityRPS,
-		Rotation2d maxAccelerationRPSSquared
+		Angle2d maxVelocityRPS,
+		Angle2d maxAccelerationRPSSquared
 	) {
 		config.MotionMagic.MotionMagicCruiseVelocity = maxVelocityRPS.getRotations();
 		config.MotionMagic.MotionMagicAcceleration = maxAccelerationRPSSquared.getRotations();
@@ -154,7 +159,7 @@ public class TalonFXArmBuilder {
 		);
 	}
 
-	public Arm buildMotionMagicArm(String logPath, Phoenix6DeviceID deviceID, Rotation2d maxVelocityRPS, Rotation2d maxAccelerationRPSSquare) {
+	public Arm buildMotionMagicArm(String logPath, Phoenix6DeviceID deviceID, Angle2d maxVelocityRPS, Angle2d maxAccelerationRPSSquare) {
 		config.MotionMagic.MotionMagicCruiseVelocity = maxVelocityRPS.getRotations();
 		config.MotionMagic.MotionMagicAcceleration = maxAccelerationRPSSquare.getRotations();
 
@@ -176,7 +181,7 @@ public class TalonFXArmBuilder {
 
 		ArmSignals signals = buildSignals(motor);
 
-		Phoenix6FeedForwardRequest positionRequest = Phoenix6RequestBuilder.buildPositionAndVelocityVoltageRequest(
+		Phoenix6FeedForwardRequest positionRequest = Phoenix6RequestBuilder.buildVelocityPositionRequest(
 			new PositionVoltage(signals.position().getLatestValue().getRotations()),
 			arbitraryFeedForward,
 			enableFOC
@@ -190,7 +195,7 @@ public class TalonFXArmBuilder {
 
 		ArmSignals signals = buildSignals(motor);
 
-		VelocityPositionRequest velocityPositionRequest = Phoenix6RequestBuilder.buildPositionAndVelocityVoltageRequest(
+		VelocityPositionRequest velocityPositionRequest = Phoenix6RequestBuilder.buildVelocityPositionRequest(
 			new PositionVoltage(signals.position().getLatestValue().getRotations()),
 			arbitraryFeedForward,
 			enableFOC
