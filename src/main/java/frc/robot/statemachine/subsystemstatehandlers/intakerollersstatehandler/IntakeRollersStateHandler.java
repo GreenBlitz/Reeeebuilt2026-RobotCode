@@ -22,7 +22,7 @@ public class IntakeRollersStateHandler extends StateHandler<IntakeRollersState> 
 			case STOP -> commandsBuilder.stop();
 			case INTAKE -> commandsBuilder.setPower(IntakeRollersState.INTAKE.getPower());
 			case OUTTAKE -> commandsBuilder.setPower(IntakeRollersState.OUTTAKE.getPower());
-			case INTAKE_CLOSED -> commandsBuilder.setPower(IntakeRollersState.INTAKE_CLOSED.getPower());
+			case CLOSED -> commandsBuilder.setPower(IntakeRollersState.CLOSED.getPower());
 		});
 	}
 

@@ -21,14 +21,14 @@ public class PivotStateHandler extends StateHandler<PivotState> {
 	private final ArmCommandsBuilder commandsBuilder;
 	private final LoggedNetworkRotation2d calibrationPosition = new LoggedNetworkRotation2d("Tunable/PivotPosition", new Rotation2d());
 
-	private boolean hasPivotBeenReset;
+	private boolean hasBeenReset;
 	private BooleanSupplier isOpenPivotHarder;
 
 	public PivotStateHandler(String logPath, PivotState startingState, Arm pivot) {
 		super(logPath, startingState);
 		this.pivot = pivot;
 		this.commandsBuilder = pivot.getCommandsBuilder();
-		this.hasPivotBeenReset = Robot.ROBOT_TYPE.isSimulation();
+		this.hasBeenReset = Robot.ROBOT_TYPE.isSimulation();
 		this.isOpenPivotHarder = () -> false;
 	}
 
@@ -40,26 +40,28 @@ public class PivotStateHandler extends StateHandler<PivotState> {
 			case SLOW_CLOSE -> slowClose();
 			case INTAKE -> intake();
 			case OUTTAKE -> outtake();
+			case STAY_IN_PLACE -> commandsBuilder.stayInPlace();
+			case RESET -> commandsBuilder.setVoltageWithoutLimit(PivotConstants.PIVOT_RESET_VOLTAGE, this::hasBeenReset);
 		});
 
 		Logger.recordOutput(getLogPath() + "/IsOpenPivotHarder", isOpenPivotHarder.getAsBoolean());
 
-		if (!hasPivotBeenReset() && pivot.getCurrent() > PivotConstants.CURRENT_THRESHOLD_TO_RESET_POSITION) {
-			hasPivotBeenReset = true;
+		if (!hasBeenReset() && pivot.getCurrent() > PivotConstants.CURRENT_THRESHOLD_TO_RESET_POSITION) {
+			hasBeenReset = true;
 		}
 
-		if (PivotConstants.MAXIMUM_POSITION.getRadians() < pivot.getPosition().getRadians() && !hasPivotBeenReset()) {
+		if (PivotConstants.MAXIMUM_POSITION.getRadians() < pivot.getPosition().getRadians() && !hasBeenReset()) {
 			pivot.setPosition(PivotConstants.MAXIMUM_POSITION);
 		}
-		Logger.recordOutput(getLogPath() + "/HasPivotBeenReset", hasPivotBeenReset());
+		Logger.recordOutput(getLogPath() + "/HasPivotBeenReset", hasBeenReset());
 	}
 
 	public void setIsOpenPivotHarder(BooleanSupplier isOpenPivotHarder) {
 		this.isOpenPivotHarder = isOpenPivotHarder;
 	}
 
-	public boolean hasPivotBeenReset() {
-		return hasPivotBeenReset;
+	public boolean hasBeenReset() {
+		return hasBeenReset;
 	}
 
 	private Command slowClose() {

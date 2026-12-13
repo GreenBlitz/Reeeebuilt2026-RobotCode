@@ -37,6 +37,6 @@ public abstract class StateHandler<T extends Enum<T>> {
 		Logger.recordOutput(getLogPath() + "/currentState", getCurrentState().name());
 	}
 
-	public abstract void runByState(T state);
+	protected abstract void runByState(T state);
 
 }

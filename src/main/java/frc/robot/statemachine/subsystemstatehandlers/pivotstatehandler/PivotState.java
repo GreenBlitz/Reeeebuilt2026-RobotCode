@@ -8,7 +8,9 @@ public enum PivotState {
 	CLOSED(Rotation2d.fromDegrees(97)),
 	SLOW_CLOSE(Rotation2d.fromDegrees(85)),
 	INTAKE(Rotation2d.fromDegrees(32)),
-	OUTTAKE(Rotation2d.fromDegrees(32));
+	OUTTAKE(Rotation2d.fromDegrees(32)),
+	STAY_IN_PLACE(Rotation2d.fromDegrees(Double.NaN)),
+	RESET(Rotation2d.fromDegrees(Double.NaN));
 
 	private final Rotation2d position;
 

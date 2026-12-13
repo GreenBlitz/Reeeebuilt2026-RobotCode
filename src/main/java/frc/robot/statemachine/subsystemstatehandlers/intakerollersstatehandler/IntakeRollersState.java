@@ -6,7 +6,7 @@ public enum IntakeRollersState {
 	STOP(Double.NaN),
 	INTAKE(0.9),
 	OUTTAKE(-0.9),
-	INTAKE_CLOSED(0.3);
+	CLOSED(0.3);
 
 	private final double power;
 

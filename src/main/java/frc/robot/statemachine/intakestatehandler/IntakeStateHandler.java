@@ -1,62 +1,64 @@
 package frc.robot.statemachine.intakestatehandler;
 
 import edu.wpi.first.wpilibj2.command.*;
-import frc.robot.Robot;
 import frc.robot.statemachine.StateHandler;
-import frc.robot.subsystems.arm.Arm;
-import frc.robot.subsystems.constants.intakeRollers.IntakeRollerConstants;
+import frc.robot.statemachine.subsystemstatehandlers.intakerollersstatehandler.IntakeRollersState;
+import frc.robot.statemachine.subsystemstatehandlers.intakerollersstatehandler.IntakeRollersStateHandler;
+import frc.robot.statemachine.subsystemstatehandlers.pivotstatehandler.PivotState;
+import frc.robot.statemachine.subsystemstatehandlers.pivotstatehandler.PivotStateHandler;
 import frc.robot.subsystems.constants.pivot.PivotConstants;
-import frc.robot.subsystems.roller.Roller;
 import frc.utils.driverstation.DriverStationUtil;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 
 public class IntakeStateHandler extends StateHandler<IntakeState> {
 
-	private final Arm pivot;
-	private final Roller rollers;
-	private boolean hasPivotBeenReset;
+	private final PivotStateHandler pivotStateHandler;
+	private final IntakeRollersStateHandler intakeRollersStateHandler;
 
-	private BooleanSupplier isOpenPivotHarder;
-
-	public IntakeStateHandler(Arm pivot, Roller rollers, String logPath, IntakeState startingState) {
+	public IntakeStateHandler(
+		PivotStateHandler pivotStateHandler,
+		IntakeRollersStateHandler intakeRollersStateHandler,
+		String logPath,
+		IntakeState startingState
+	) {
 		super(logPath, startingState);
-		this.pivot = pivot;
-		this.rollers = rollers;
-		this.hasPivotBeenReset = Robot.ROBOT_TYPE.isSimulation();
-		this.isOpenPivotHarder = () -> false;
+		this.pivotStateHandler = pivotStateHandler;
+		this.intakeRollersStateHandler = intakeRollersStateHandler;
 	}
 
 	@Override
 	public void runByState(IntakeState state) {
 		switch (state) {
-			case CALIBRATION -> calibration();
-			case STAY_IN_PLACE -> stayInPlace();
-			case INTAKE -> intake();
-			case OUTTAKE -> outtake();
-			case RESET_PIVOT -> resetPivot();
-			case CLOSED -> close();
+			case CALIBRATION -> {
+				pivotStateHandler.setState(PivotState.CALIBRATION);
+				intakeRollersStateHandler.setState(IntakeRollersState.CALIBRATION);
+			}
+			case STAY_IN_PLACE -> {
+				pivotStateHandler.setState(PivotState.STAY_IN_PLACE);
+				intakeRollersStateHandler.setState(IntakeRollersState.STOP);
+			}
+			case INTAKE -> {
+				pivotStateHandler.setState(PivotState.INTAKE);
+				intakeRollersStateHandler.setState(IntakeRollersState.INTAKE);
+			}
+			case OUTTAKE -> {
+				pivotStateHandler.setState(PivotState.OUTTAKE);
+				intakeRollersStateHandler.setState(IntakeRollersState.OUTTAKE);
+			}
+			case RESET_PIVOT -> {
+				pivotStateHandler.setState(PivotState.RESET);
+			}
+			case CLOSED -> {
+				pivotStateHandler.setState(PivotState.CLOSED);
+				intakeRollersStateHandler.setState(IntakeRollersState.CLOSED);
+			}
 			case SLOW_CLOSE -> slowClose();
 		}
 	}
 
 	public void setIntakeButtonsSuppliers(BooleanSupplier openPivotLocked) {
 		this.isOpenPivotHarder = () -> openPivotLocked.getAsBoolean() || DriverStationUtil.isAutonomous();
-	}
-
-	public Command calibration() {
-		return new ParallelCommandGroup(
-			pivot.getCommandsBuilder().setTargetPosition(pivotCalibrationPosition::get),
-			rollers.getCommandsBuilder().setPower(rollersCalibrationPower::get)
-		);
-	}
-
-	public Command stayInPlace() {
-		return new ParallelCommandGroup(pivot.getCommandsBuilder().stayInPlace(), rollers.getCommandsBuilder().stop());
-	}
-
-	public Command resetPivot() {
-		return pivot.getCommandsBuilder().setVoltageWithoutLimit(PivotConstants.PIVOT_RESET_VOLTAGE, () -> hasPivotBeenReset());
 	}
 
 	public Command toggleState() {
@@ -69,62 +71,23 @@ public class IntakeStateHandler extends StateHandler<IntakeState> {
 							setState(IntakeState.CLOSED),
 							() -> getCurrentState() != IntakeState.INTAKE
 						),
-						Set.of(pivot, rollers)
+						Set.of(pivotStateHandler, intakeRollersStateHandler)
 					)
 				)
 		);
 	}
 
-	public Command intake() {
-		return new ParallelCommandGroup(
-			new SequentialCommandGroup(
-				pivot.getCommandsBuilder()
-					.setTargetPosition(IntakeState.INTAKE.getPivotPosition())
-					.until(() -> pivot.isAtPosition(IntakeState.INTAKE.getPivotPosition(), PivotConstants.POSITION_TOLERANCE_TO_START_REST)),
-				pivot.getCommandsBuilder()
-					.setCurrentWithoutLimit(() -> isOpenPivotHarder.getAsBoolean() ? PivotConstants.HARD_OPEN : PivotConstants.REST_CURRENT)
-			),
-			rollers.getCommandsBuilder().setPower(IntakeState.INTAKE.getIntakePower())
-		);
-	}
-
-	public Command outtake() {
-		return new ParallelCommandGroup(
-			new SequentialCommandGroup(
-				pivot.getCommandsBuilder()
-					.setTargetPosition(IntakeState.OUTTAKE.getPivotPosition())
-					.until(() -> pivot.isAtPosition(IntakeState.OUTTAKE.getPivotPosition(), PivotConstants.POSITION_TOLERANCE_TO_START_REST)),
-				pivot.getCommandsBuilder().setCurrentWithoutLimit(PivotConstants.REST_CURRENT)
-			),
-			rollers.getCommandsBuilder().setPower(IntakeState.OUTTAKE.getIntakePower())
-		);
-	}
-
-	public Command close() {
-		return new ParallelCommandGroup(
-			pivot.getCommandsBuilder().setTargetPosition(IntakeState.CLOSED.getPivotPosition()),
-			new SequentialCommandGroup(
-				rollers.getCommandsBuilder()
-					.setPower(IntakeState.INTAKE.getIntakePower())
-					.withTimeout(IntakeRollerConstants.TIME_TO_INTAKE_WHILE_CLOSING_SECONDS),
-				rollers.getCommandsBuilder().setPower(IntakeState.CLOSED.getIntakePower())
-			)
-		);
-	}
-
 	public Command slowClose() {
 		return new ParallelDeadlineGroup(
-			pivot.getCommandsBuilder()
+			pivotStateHandler.getCommandsBuilder()
 				.setVoltage(PivotConstants.SLOW_CLOSE_VOLTAGE)
-				.until(() -> pivot.isPastPosition(PivotConstants.PIVOT_POSITION_FOR_SLOW_CLOSE)),
-			rollers.getCommandsBuilder().setPower(IntakeState.SLOW_CLOSE.getIntakePower())
+				.until(() -> pivotStateHandler.isPastPosition(PivotConstants.PIVOT_POSITION_FOR_SLOW_CLOSE)),
+			intakeRollersStateHandler.getCommandsBuilder().setPower(IntakeState.SLOW_CLOSE.getIntakePower())
 
 		);
 	}
 
-	public void periodic() {
-		super.log();
-	}
+	public void periodic() {}
 
 
 }
