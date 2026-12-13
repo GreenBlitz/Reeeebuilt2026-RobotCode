@@ -58,23 +58,11 @@ public class IntakeStateHandler extends StateHandler<IntakeState> {
 	}
 
 	public void setIntakeButtonsSuppliers(BooleanSupplier openPivotLocked) {
-		this.isOpenPivotHarder = () -> openPivotLocked.getAsBoolean() || DriverStationUtil.isAutonomous();
+		pivotStateHandler.setIsOpenPivotHarder(() -> openPivotLocked.getAsBoolean() || DriverStationUtil.isAutonomous());
 	}
 
-	public Command toggleState() {
-		return new InstantCommand(
-			() -> CommandScheduler.getInstance()
-				.schedule(
-					new DeferredCommand(
-						() -> new ConditionalCommand(
-							setState(IntakeState.INTAKE),
-							setState(IntakeState.CLOSED),
-							() -> getCurrentState() != IntakeState.INTAKE
-						),
-						Set.of(pivotStateHandler, intakeRollersStateHandler)
-					)
-				)
-		);
+	public void toggleState() {
+		setState(getCurrentState() == IntakeState.INTAKE ? IntakeState.CLOSED : IntakeState.INTAKE);
 	}
 
 	public Command slowClose() {
