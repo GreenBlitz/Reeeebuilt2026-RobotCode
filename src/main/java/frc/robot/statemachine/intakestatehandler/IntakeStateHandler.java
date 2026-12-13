@@ -6,9 +6,7 @@ import frc.robot.statemachine.subsystemstatehandlers.intakerollersstatehandler.I
 import frc.robot.statemachine.subsystemstatehandlers.intakerollersstatehandler.IntakeRollersStateHandler;
 import frc.robot.statemachine.subsystemstatehandlers.pivotstatehandler.PivotState;
 import frc.robot.statemachine.subsystemstatehandlers.pivotstatehandler.PivotStateHandler;
-import frc.robot.subsystems.constants.pivot.PivotConstants;
 import frc.utils.driverstation.DriverStationUtil;
-import java.util.Set;
 import java.util.function.BooleanSupplier;
 
 public class IntakeStateHandler extends StateHandler<IntakeState> {
@@ -46,14 +44,12 @@ public class IntakeStateHandler extends StateHandler<IntakeState> {
 				pivotStateHandler.setState(PivotState.OUTTAKE);
 				intakeRollersStateHandler.setState(IntakeRollersState.OUTTAKE);
 			}
-			case RESET_PIVOT -> {
-				pivotStateHandler.setState(PivotState.RESET);
-			}
+			case RESET_PIVOT -> pivotStateHandler.setState(PivotState.RESET);
 			case CLOSED -> {
 				pivotStateHandler.setState(PivotState.CLOSED);
 				intakeRollersStateHandler.setState(IntakeRollersState.CLOSED);
 			}
-			case SLOW_CLOSE -> slowClose();
+			case SLOW_CLOSE -> CommandScheduler.getInstance().schedule(slowClose());
 		}
 	}
 
@@ -67,15 +63,10 @@ public class IntakeStateHandler extends StateHandler<IntakeState> {
 
 	public Command slowClose() {
 		return new ParallelDeadlineGroup(
-			pivotStateHandler.getCommandsBuilder()
-				.setVoltage(PivotConstants.SLOW_CLOSE_VOLTAGE)
-				.until(() -> pivotStateHandler.isPastPosition(PivotConstants.PIVOT_POSITION_FOR_SLOW_CLOSE)),
-			intakeRollersStateHandler.getCommandsBuilder().setPower(IntakeState.SLOW_CLOSE.getIntakePower())
-
+			new RunCommand(() -> pivotStateHandler.setState(PivotState.SLOW_CLOSE)).until(pivotStateHandler::isPastSlowClosePosition),
+			new RunCommand(() -> intakeRollersStateHandler.setState(IntakeRollersState.CLOSED))
 		);
 	}
 
 	public void periodic() {}
-
-
 }

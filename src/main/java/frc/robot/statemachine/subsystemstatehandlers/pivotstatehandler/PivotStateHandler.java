@@ -6,7 +6,6 @@ import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import edu.wpi.first.wpilibj2.command.SequentialCommandGroup;
 import frc.robot.Robot;
 import frc.robot.statemachine.StateHandler;
-import frc.robot.statemachine.intakestatehandler.IntakeState;
 import frc.robot.subsystems.arm.Arm;
 import frc.robot.subsystems.arm.ArmCommandsBuilder;
 import frc.robot.subsystems.constants.pivot.PivotConstants;
@@ -23,6 +22,7 @@ public class PivotStateHandler extends StateHandler<PivotState> {
 
 	private boolean hasBeenReset;
 	private BooleanSupplier isOpenPivotHarder;
+	private boolean isPastSlowClosePosition;
 
 	public PivotStateHandler(String logPath, PivotState startingState, Arm pivot) {
 		super(logPath, startingState);
@@ -30,6 +30,7 @@ public class PivotStateHandler extends StateHandler<PivotState> {
 		this.commandsBuilder = pivot.getCommandsBuilder();
 		this.hasBeenReset = Robot.ROBOT_TYPE.isSimulation();
 		this.isOpenPivotHarder = () -> false;
+		this.isPastSlowClosePosition = false;
 	}
 
 	@Override
@@ -54,6 +55,8 @@ public class PivotStateHandler extends StateHandler<PivotState> {
 			pivot.setPosition(PivotConstants.MAXIMUM_POSITION);
 		}
 		Logger.recordOutput(getLogPath() + "/HasPivotBeenReset", hasBeenReset());
+
+		isPastSlowClosePosition = pivot.isPastPosition(PivotState.SLOW_CLOSE.getPosition());
 	}
 
 	public void setIsOpenPivotHarder(BooleanSupplier isOpenPivotHarder) {
@@ -64,16 +67,19 @@ public class PivotStateHandler extends StateHandler<PivotState> {
 		return hasBeenReset;
 	}
 
+	public boolean isPastSlowClosePosition() {
+		return isPastSlowClosePosition;
+	}
+
 	private Command slowClose() {
-		return commandsBuilder.setVoltage(PivotConstants.SLOW_CLOSE_VOLTAGE)
-			.until(() -> pivot.isPastPosition(PivotState.SLOW_CLOSE.getPosition()));
+		return commandsBuilder.setVoltage(PivotConstants.SLOW_CLOSE_VOLTAGE).until(() -> isPastSlowClosePosition);
 	}
 
 	private Command intake() {
 		return new SequentialCommandGroup(
 			pivot.getCommandsBuilder()
-				.setTargetPosition(IntakeState.INTAKE.getPivotPosition())
-				.until(() -> pivot.isAtPosition(IntakeState.INTAKE.getPivotPosition(), PivotConstants.POSITION_TOLERANCE_TO_START_REST)),
+				.setTargetPosition(PivotState.INTAKE.getPosition())
+				.until(() -> pivot.isAtPosition(PivotState.INTAKE.getPosition(), PivotConstants.POSITION_TOLERANCE_TO_START_REST)),
 			pivot.getCommandsBuilder()
 				.setCurrentWithoutLimit(() -> isOpenPivotHarder.getAsBoolean() ? PivotConstants.HARD_OPEN : PivotConstants.REST_CURRENT)
 		);
@@ -82,8 +88,8 @@ public class PivotStateHandler extends StateHandler<PivotState> {
 	private Command outtake() {
 		return new SequentialCommandGroup(
 			pivot.getCommandsBuilder()
-				.setTargetPosition(IntakeState.OUTTAKE.getPivotPosition())
-				.until(() -> pivot.isAtPosition(IntakeState.OUTTAKE.getPivotPosition(), PivotConstants.POSITION_TOLERANCE_TO_START_REST)),
+				.setTargetPosition(PivotState.OUTTAKE.getPosition())
+				.until(() -> pivot.isAtPosition(PivotState.OUTTAKE.getPosition(), PivotConstants.POSITION_TOLERANCE_TO_START_REST)),
 			pivot.getCommandsBuilder().setCurrentWithoutLimit(PivotConstants.REST_CURRENT)
 		);
 	}
