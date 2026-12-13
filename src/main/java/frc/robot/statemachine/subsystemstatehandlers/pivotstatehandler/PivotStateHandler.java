@@ -21,7 +21,7 @@ public class PivotStateHandler extends StateHandler<PivotState> {
 	private final LoggedNetworkRotation2d calibrationPosition = new LoggedNetworkRotation2d("Tunable/PivotPosition", new Rotation2d());
 
 	private boolean hasBeenReset;
-	private BooleanSupplier isOpenPivotHarder;
+	private BooleanSupplier shouldOpenPivotHarder;
 	private boolean isPastSlowClosePosition;
 
 	public PivotStateHandler(String logPath, PivotState startingState, Arm pivot) {
@@ -29,7 +29,7 @@ public class PivotStateHandler extends StateHandler<PivotState> {
 		this.pivot = pivot;
 		this.commandsBuilder = pivot.getCommandsBuilder();
 		this.hasBeenReset = Robot.ROBOT_TYPE.isSimulation();
-		this.isOpenPivotHarder = () -> false;
+		this.shouldOpenPivotHarder = () -> false;
 		this.isPastSlowClosePosition = false;
 	}
 
@@ -45,7 +45,7 @@ public class PivotStateHandler extends StateHandler<PivotState> {
 			case RESET -> commandsBuilder.setVoltageWithoutLimit(PivotConstants.PIVOT_RESET_VOLTAGE, this::hasBeenReset);
 		});
 
-		Logger.recordOutput(getLogPath() + "/IsOpenPivotHarder", isOpenPivotHarder.getAsBoolean());
+		Logger.recordOutput(getLogPath() + "/shouldOpenPivotHarder", shouldOpenPivotHarder.getAsBoolean());
 
 		if (!hasBeenReset() && pivot.getCurrent() > PivotConstants.CURRENT_THRESHOLD_TO_RESET_POSITION) {
 			hasBeenReset = true;
@@ -59,8 +59,8 @@ public class PivotStateHandler extends StateHandler<PivotState> {
 		isPastSlowClosePosition = pivot.isPastPosition(PivotState.SLOW_CLOSE.getPosition());
 	}
 
-	public void setIsOpenPivotHarder(BooleanSupplier isOpenPivotHarder) {
-		this.isOpenPivotHarder = isOpenPivotHarder;
+	public void setShouldOpenPivotHarder(BooleanSupplier shouldOpenPivotHarder) {
+		this.shouldOpenPivotHarder = shouldOpenPivotHarder;
 	}
 
 	public boolean hasBeenReset() {
@@ -81,7 +81,7 @@ public class PivotStateHandler extends StateHandler<PivotState> {
 				.setTargetPosition(PivotState.INTAKE.getPosition())
 				.until(() -> pivot.isAtPosition(PivotState.INTAKE.getPosition(), PivotConstants.POSITION_TOLERANCE_TO_START_REST)),
 			pivot.getCommandsBuilder()
-				.setCurrentWithoutLimit(() -> isOpenPivotHarder.getAsBoolean() ? PivotConstants.HARD_OPEN : PivotConstants.REST_CURRENT)
+				.setCurrentWithoutLimit(() -> shouldOpenPivotHarder.getAsBoolean() ? PivotConstants.HARD_OPEN : PivotConstants.REST_CURRENT)
 		);
 	}
 

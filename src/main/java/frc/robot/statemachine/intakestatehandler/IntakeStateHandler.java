@@ -34,7 +34,7 @@ public class IntakeStateHandler extends StateHandler<IntakeState> {
 	}
 
 	public void setIntakeButtonsSuppliers(BooleanSupplier openPivotLocked) {
-		pivotStateHandler.setIsOpenPivotHarder(() -> openPivotLocked.getAsBoolean() || DriverStationUtil.isAutonomous());
+		pivotStateHandler.setShouldOpenPivotHarder(() -> openPivotLocked.getAsBoolean() || DriverStationUtil.isAutonomous());
 	}
 
 	public void toggleState() {
