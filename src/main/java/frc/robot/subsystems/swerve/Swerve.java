@@ -13,7 +13,6 @@ import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
 import frc.constants.MathConstants;
 import frc.constants.field.Field;
 import frc.robot.imu.IMUWrapper;
-import frc.joysticks.Axis;
 import frc.joysticks.SmartJoystick;
 import frc.robot.poseestimator.OdometryData;
 import frc.robot.poseestimator.WPILibPoseEstimator.WPILibPoseEstimatorConstants;
@@ -294,7 +293,7 @@ public class Swerve extends GBSubsystem {
 
 
 	public boolean isAtHeading(Angle2d targetHeading, Angle2d tolerance, Angle2d velocityDeadbandAPS) {
-		double headingDeltaDegrees = Math.abs(MathUtil.angleModulus(targetHeading.minus(headingSupplier.get()).getRadians()) * 180 / Math.PI);
+		double headingDeltaDegrees = Math.abs(targetHeading.minus(headingSupplier.get()).moduloOneRotation().getDegrees());
 		boolean isAtHeading = headingDeltaDegrees < tolerance.getDegrees();
 
 		double angularVelocityRadiansPerSecond = getRobotRelativeVelocity().omegaRadiansPerSecond;
@@ -331,9 +330,7 @@ public class Swerve extends GBSubsystem {
 		// Use phoenix tuner x to extract the position, velocity, motorVoltage, state signals into wpilog.
 		// Then enter the wpilog into wpilib sysid app and make sure you enter all info in the correct places.
 		// (see wpilib sysid in google)
-
 		joystick.START.onTrue(new InstantCommand(SignalLogger::start));
-
 		joystick.Y.whileTrue(getCommandsBuilder().driveCalibration(true, SysIdRoutine.Direction.kForward));
 		joystick.A.whileTrue(getCommandsBuilder().driveCalibration(true, SysIdRoutine.Direction.kReverse));
 		joystick.X.whileTrue(getCommandsBuilder().driveCalibration(false, SysIdRoutine.Direction.kForward));
@@ -348,7 +345,7 @@ public class Swerve extends GBSubsystem {
 		joystick.L1.whileTrue(getCommandsBuilder().turnToHeading(new Angle2d()));
 
 		// Translation pid tests
-		joystick.getAxisAsButton(Axis.LEFT_TRIGGER)
+		joystick.LEFT_TRIGGER.getAsButton()
 			.onTrue(
 				new DeferredCommand(
 					() -> getCommandsBuilder()
@@ -356,7 +353,7 @@ public class Swerve extends GBSubsystem {
 					Set.of(this)
 				)
 			);
-		joystick.getAxisAsButton(Axis.RIGHT_TRIGGER)
+		joystick.RIGHT_TRIGGER.getAsButton()
 			.onTrue(
 				new DeferredCommand(
 					() -> getCommandsBuilder()
