@@ -35,15 +35,17 @@ public class PivotStateHandler extends StateHandler<PivotState> {
 
 	@Override
 	public void runByState(PivotState state) {
-		CommandScheduler.getInstance().schedule(switch (state) {
-			case CALIBRATION -> commandsBuilder.setTargetPosition(calibrationPosition::get);
-			case CLOSED -> commandsBuilder.setTargetPosition(PivotState.CLOSED.getPosition());
-			case SLOW_CLOSE -> slowClose();
-			case INTAKE -> intake();
-			case OUTTAKE -> outtake();
-			case STAY_IN_PLACE -> commandsBuilder.stayInPlace();
-			case RESET -> commandsBuilder.setVoltageWithoutLimit(PivotConstants.PIVOT_RESET_VOLTAGE, this::hasBeenReset);
-		});
+		if (state != getCurrentState()) {
+			CommandScheduler.getInstance().schedule(switch (state) {
+				case CALIBRATION -> commandsBuilder.setTargetPosition(calibrationPosition::get);
+				case CLOSED -> commandsBuilder.setTargetPosition(PivotState.CLOSED.getPosition());
+				case SLOW_CLOSE -> slowClose();
+				case INTAKE -> intake();
+				case OUTTAKE -> outtake();
+				case STAY_IN_PLACE -> commandsBuilder.stayInPlace();
+				case RESET -> commandsBuilder.setVoltageWithoutLimit(PivotConstants.PIVOT_RESET_VOLTAGE, this::hasBeenReset);
+			});
+		}
 
 		Logger.recordOutput(getLogPath() + "/shouldOpenPivotHarder", shouldOpenPivotHarder.getAsBoolean());
 

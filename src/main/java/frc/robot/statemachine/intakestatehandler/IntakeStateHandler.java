@@ -48,7 +48,13 @@ public class IntakeStateHandler extends StateHandler<IntakeState> {
 		);
 	}
 
-	public void periodic() {}
+	public void periodic() {
+		getCurrentState().getPivotState().ifPresent(pivotStateHandler::runByState);
+		getCurrentState().getRollersState().ifPresent(intakeRollersStateHandler::runByState);
+		runByState(getCurrentState());
+		pivotStateHandler.logCurrentState();
+		intakeRollersStateHandler.logCurrentState();
+	}
 
 	private void setSubsystemStates(IntakeState state) {
 		state.getPivotState().ifPresent(pivotStateHandler::setState);

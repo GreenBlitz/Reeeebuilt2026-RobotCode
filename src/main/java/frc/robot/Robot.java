@@ -450,15 +450,21 @@ public class Robot {
 	}
 
 	private void configureAuto() {
-		Supplier<Command> autonomousOpenIntakeCommand = () -> getRobotCommander().getIntakeStateHandler().setState(IntakeState.INTAKE);
-		Supplier<Command> autonomousCloseIntakeCommand = () -> getRobotCommander().getIntakeStateHandler().setState(IntakeState.CLOSED);
+		Supplier<Command> autonomousOpenIntakeCommand = () -> new InstantCommand(
+			() -> getRobotCommander().getIntakeStateHandler().setState(IntakeState.INTAKE)
+		);
+		Supplier<Command> autonomousCloseIntakeCommand = () -> new InstantCommand(
+			() -> getRobotCommander().getIntakeStateHandler().setState(IntakeState.OUTTAKE)
+		);
 
 		Supplier<Command> autonomousScoringSequenceCommand = () -> getRobotCommander().scoreSequence();
 		Supplier<Command> autonomousPassSequenceCommand = () -> getRobotCommander().passSequence();
 
 		Supplier<Command> autonomousResetSubsystemsCommand = () -> getRobotCommander().setState(RobotState.RESET_SUBSYSTEMS);
 
-		Supplier<Command> autonomousOuttakeCommand = () -> getRobotCommander().getIntakeStateHandler().setState(IntakeState.OUTTAKE);
+		Supplier<Command> autonomousOuttakeCommand = () -> new InstantCommand(
+			() -> getRobotCommander().getIntakeStateHandler().setState(IntakeState.OUTTAKE)
+		);
 
 		getSwerve().configPathPlanner(() -> getPoseEstimator().getEstimatedPose(), (pose) -> {}, getRobotConfig());
 

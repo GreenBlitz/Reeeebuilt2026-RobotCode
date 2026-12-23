@@ -8,6 +8,10 @@ import frc.robot.statemachine.intakestatehandler.IntakeState;
 import frc.robot.statemachine.intakestatehandler.IntakeStateHandler;
 import frc.robot.statemachine.shooterstatehandler.ShooterState;
 import frc.robot.statemachine.shooterstatehandler.ShooterStateHandler;
+import frc.robot.statemachine.subsystemstatehandlers.intakerollersstatehandler.IntakeRollersState;
+import frc.robot.statemachine.subsystemstatehandlers.intakerollersstatehandler.IntakeRollersStateHandler;
+import frc.robot.statemachine.subsystemstatehandlers.pivotstatehandler.PivotState;
+import frc.robot.statemachine.subsystemstatehandlers.pivotstatehandler.PivotStateHandler;
 import frc.robot.subsystems.GBSubsystem;
 import frc.robot.subsystems.swerve.Swerve;
 import frc.robot.subsystems.swerve.states.SwerveState;
@@ -38,7 +42,18 @@ public class RobotCommander extends GBSubsystem {
 
 		this.logPath = logPath;
 
-		this.intakeStateHandler = new IntakeStateHandler(robot.getPivot(), robot.getIntakeRoller(), logPath);
+		PivotStateHandler pivotStateHandler = new PivotStateHandler(logPath + "/Intake/Pivot", PivotState.STAY_IN_PLACE, robot.getPivot());
+		IntakeRollersStateHandler intakeRollersStateHandler = new IntakeRollersStateHandler(
+			logPath + "/Intake/IntakeRollers",
+			IntakeRollersState.CLOSED,
+			robot.getIntakeRoller().getCommandsBuilder()
+		);
+		this.intakeStateHandler = new IntakeStateHandler(
+			pivotStateHandler,
+			intakeRollersStateHandler,
+			logPath + "/Intake",
+			IntakeState.STAY_IN_PLACE
+		);
 
 		this.funnelStateHandler = new FunnelStateHandler(
 			robot.getMagazine(),
@@ -173,7 +188,7 @@ public class RobotCommander extends GBSubsystem {
 		return new ParallelDeadlineGroup(
 			new ParallelCommandGroup(
 				shooterStateHandler.setState(ShooterState.RESET_SUBSYSTEMS),
-				intakeStateHandler.setState(IntakeState.RESET_PIVOT)
+				new InstantCommand(() -> intakeStateHandler.setState(IntakeState.RESET_PIVOT))
 			),
 			funnelStateHandler.setState(FunnelState.STOP)
 		);
@@ -183,7 +198,7 @@ public class RobotCommander extends GBSubsystem {
 		return new ParallelCommandGroup(
 			shooterStateHandler.setState(ShooterState.NEUTRAL),
 			funnelStateHandler.setState(FunnelState.OUTTAKE),
-			intakeStateHandler.setState(IntakeState.OUTTAKE)
+			new InstantCommand(() -> intakeStateHandler.setState(IntakeState.OUTTAKE))
 		);
 	}
 

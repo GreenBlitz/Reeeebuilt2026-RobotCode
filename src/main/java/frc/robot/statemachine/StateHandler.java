@@ -33,7 +33,7 @@ public abstract class StateHandler<T extends Enum<T>> {
 		currentState = state;
 	}
 
-	private void logCurrentState() {
+	public void logCurrentState() {
 		Logger.recordOutput(getLogPath() + "/currentState", getCurrentState().name());
 	}
 

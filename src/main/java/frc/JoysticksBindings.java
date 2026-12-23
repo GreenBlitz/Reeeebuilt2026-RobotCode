@@ -80,12 +80,10 @@ public class JoysticksBindings {
 
 	private static Command driveActionChooser(Robot robot) {
 		return new InstantCommand(() -> {
-			Command intakeCommand = Commands.none();
 			if (robot.getRobotCommander().getCurrentState() == RobotState.OUTTAKE) {
-				intakeCommand = robot.getRobotCommander().getIntakeStateHandler().intake();
+				robot.getRobotCommander().getIntakeStateHandler().setState(IntakeState.INTAKE);
 			}
-			CommandScheduler.getInstance()
-				.schedule(new ParallelCommandGroup(robot.getRobotCommander().driveWith(RobotState.NEUTRAL), intakeCommand));
+			CommandScheduler.getInstance().schedule(robot.getRobotCommander().driveWith(RobotState.NEUTRAL));
 		});
 	}
 
@@ -113,16 +111,15 @@ public class JoysticksBindings {
 
 		// Intake binds...
 		robot.getRobotCommander().getIntakeStateHandler().setIntakeButtonsSuppliers(usedJoystick.getAxisAsButton(Axis.LEFT_TRIGGER));
-		usedJoystick.getAxisAsButton(Axis.LEFT_TRIGGER).onTrue(robot.getRobotCommander().getIntakeStateHandler().setState(IntakeState.INTAKE));
-		usedJoystick.L1.onTrue(robot.getRobotCommander().getIntakeStateHandler().setState(IntakeState.CLOSED));
+		usedJoystick.getAxisAsButton(Axis.LEFT_TRIGGER)
+			.onTrue(new InstantCommand(() -> robot.getRobotCommander().getIntakeStateHandler().setState(IntakeState.INTAKE)));
+		usedJoystick.L1.onTrue(new InstantCommand(() -> robot.getRobotCommander().getIntakeStateHandler().setState(IntakeState.CLOSED)));
 		usedJoystick.POV_RIGHT.onTrue(
-			robot.getRobotCommander()
-				.getIntakeStateHandler()
-				.setState(IntakeState.SLOW_CLOSE)
-				.andThen(robot.getRobotCommander().getIntakeStateHandler().setState(IntakeState.INTAKE))
+			new InstantCommand(() -> robot.getRobotCommander().getIntakeStateHandler().setState(IntakeState.SLOW_CLOSE))
+				.andThen(new InstantCommand(() -> robot.getRobotCommander().getIntakeStateHandler().setState(IntakeState.INTAKE)))
 		);
 		usedJoystick.B.onTrue(robot.getRobotCommander().driveWith(RobotState.OUTTAKE));
-		usedJoystick.Y.onTrue(robot.getRobotCommander().getIntakeStateHandler().setState(IntakeState.OUTTAKE));
+		usedJoystick.Y.onTrue(new InstantCommand(() -> robot.getRobotCommander().getIntakeStateHandler().setState(IntakeState.OUTTAKE)));
 		usedJoystick.POV_DOWN.onTrue(robot.getRobotCommander().driveWith(RobotState.CONVEYOR_OUTTAKE));
 		usedJoystick.X.onTrue(new InstantCommand(() -> robot.getRobotCommander().setIsInDefenceMode(true)));
 		usedJoystick.X.onFalse(new InstantCommand(() -> robot.getRobotCommander().setIsInDefenceMode(false)));
@@ -156,12 +153,13 @@ public class JoysticksBindings {
 
 	private static void applyInterpolationCalibrationBindings(SmartJoystick joystick, Robot robot) {
 		joystick.A.onTrue(robot.getRobotCommander().driveWith(RobotState.NEUTRAL));
-		joystick.Y.onTrue(robot.getRobotCommander().scoreSequence());
-		joystick.POV_LEFT.onTrue(robot.getRobotCommander().calibrationScoreSequence());
-		joystick.POV_RIGHT.whileTrue(robot.getRobotCommander().calibrationScoreSequence());
+//		joystick.Y.onTrue(robot.getRobotCommander().scoreSequence());
+//		joystick.POV_LEFT.onTrue(robot.getRobotCommander().calibrationScoreSequence());
+//		joystick.POV_RIGHT.whileTrue(robot.getRobotCommander().calibrationScoreSequence());
 
-		joystick.L1.onTrue(robot.getRobotCommander().getIntakeStateHandler().close());
-		joystick.getAxisAsButton(Axis.LEFT_TRIGGER).onTrue(robot.getRobotCommander().getIntakeStateHandler().intake());
+		joystick.B.onTrue(new InstantCommand(() -> robot.getRobotCommander().getIntakeStateHandler().setState(IntakeState.CLOSED)));
+		joystick.X
+			.onTrue(new InstantCommand(() -> robot.getRobotCommander().getIntakeStateHandler().setState(IntakeState.INTAKE)));
 	}
 
 	private static void applyRobotCommanderCalibrationsBinding(SmartJoystick joystick, Robot robot) {
